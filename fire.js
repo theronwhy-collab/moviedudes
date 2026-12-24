@@ -90,13 +90,13 @@ const live=f=>f&&f.d.turn!='over'&&Date.now()-f.last<100000;
 function levyWatch(q){fighters={};q.docs.forEach(x=>{if(x.id==myUid)return;const u=x.data(),d=JSON.parse(u.save).duel;if(d)fighters[x.id]={name:u.name,last:u.last,d}});ping();ctl&&ctl.draw()}
 function ping(){$$('.challenge').forEach(e=>e.remove());const uid=R.live&&!ctl&&Object.keys(fighters).find(k=>live(fighters[k]));if(!uid)return;
  const b=el(`<button class="challenge">${esc(fighters[uid].name)} is fighting Levy. BE HIM</button>`);APP.append(b);b.onclick=()=>control(uid)}
-function control(uid){const f=fighters[uid];if(!f)return;const id=f.d.id,cmd={id,take:1,moveN:0,from:0,to:0,attackN:0};let sel=-1,sent='',cool=0,told=0;
+function control(uid){const f=fighters[uid];if(!f)return;const id=f.d.id,cmd={id,take:1,moveN:0,from:0,to:0,attackN:0};let sel=-1,sent='',cool=0,told=0,said='';
  const box=el(`<div class="adm duel"><header><b>you are Evil Levy</b><button data-x>leave</button></header><main><div class="col"><div data-m></div><div class="board"></div><button data-atk>ATTACK</button></div></main></div>`);APP.append(box);
  const send=()=>col('users').doc(uid).update({duel:cmd}).catch(oops);
  const draw=()=>{const now=fighters[uid],bd=$('.board',box),m=$('[data-m]',box),atk=$('[data-atk]',box);if(!now||now.d.id!=id||now.d.turn=='over'){m.textContent='the fight is over';atk.disabled=true;return}
   const B=now.d.b,mine=now.d.turn=='b'&&sent!=B,M=mine&&sel>=0?legal(B,false).filter(x=>x[0]==sel):[];
-  if(now.d.res&&now.d.res.n!=told){told=now.d.res.n;toast(now.d.res.hit?'direct hit!':'they parried you!')}
-  m.textContent=`vs ${now.name} - ${mine?'your move (black)':'waiting for them'}`;bd.innerHTML='';
+  if(now.d.res&&now.d.res.n!=told){told=now.d.res.n;said=now.d.res.hit?' - direct hit!':' - they parried you!'}
+  m.textContent=`vs ${now.name} - ${mine?'your move (black)':'waiting for them'}${said}`;bd.innerHTML='';
   for(let k=0;k<64;k++){const i=63-k,pos=`left:${(k&7)*12.5}%;top:${(k>>3)*12.5}%`,s=el(`<div class="sq" style="${pos};background:${((k>>3)+(k&7))%2?'#bbb':'#fff'}" data-sq="${i}"></div>`);
    if(i==sel)s.style.boxShadow='inset 0 0 0 4px #f00';else if(M.some(x=>x[1]==i))s.style.boxShadow='inset 0 0 0 4px #00c3ff';
    s.onclick=()=>{if(!mine)return;if(M.some(x=>x[1]==i)){cmd.moveN=Date.now();cmd.from=sel;cmd.to=i;sel=-1;sent=B;sfx('s_move');send()}else sel=B[i]!='.'&&!isW(B[i])?i:-1;draw()};
