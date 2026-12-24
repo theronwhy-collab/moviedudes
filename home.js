@@ -15,7 +15,7 @@ function stopSong(){if(song){song.pause();song=null;if(music&&unlocked)music.pla
 function decay(){const now=Date.now();S.dudes.forEach(d=>{const h=(now-(d.ts||now))/36e5;let e=d.energy??100,tired=0;
  if(!R.on.energy){e=100;d.asleep=false}else if(d.energy==null){}else if(d.asleep)e=Math.min(100,e+h*60*100/R.sleepMin);else{tired=Math.max(0,h-Math.max(0,e-50)*R.awakeH/100);e=Math.max(0,e-h*100/R.awakeH)}
  d.energy=e;const w=h+tired;
- if(!R.xmas||d.warmth==null)d.warmth=100;else{d.warmth=Math.max(0,d.warmth-h*100/R.coldH*(getItem(d.acc).cozy?.5:1));if(d.warmth<=0)d.asleep=false}
+ if(!R.xmas||d.warmth==null)d.warmth=100;else{d.warmth=Math.max(0,d.warmth-h*100/R.coldH*(worn(d.acc).some(a=>getItem(a).cozy)?.5:1));if(d.warmth<=0)d.asleep=false}
  const fed=h?Math.min(1,Math.max(0,(now-(d.nohunger||0))/36e5)/h):1;if(R.on.hunger)d.food=Math.max(0,d.food-w*fed*100/R.hungerH);d.happy=Math.max(0,d.happy-w*100/R.sadH);d.ts=now})}
 let lastTired=0;
 function tired(){const d=D();if(!d||d.asleep||!R.on.energy||d.energy>20||Date.now()-lastTired<45000)return;lastTired=Date.now();toast(esc(dudeName(d.n))+pick([' needs sleep',' is tired']),3000)}
@@ -127,7 +127,7 @@ function use(id){const d=D(),a=$('#actor'),it=getItem(id);if(!a||!d||!(S.bag[id]
   if(id=='chili'){soon(()=>{toast('HOT HOT HOT');busy=true;face('angry');a.style.filter='sepia(1) saturate(9) hue-rotate(-50deg)';[20,80,25,75,50].forEach((p,i)=>soon(()=>walkTo(p,330),i*340));soon(()=>{a.style.filter='';busy=false;face('normal')},1800)},1500)}
   if(id=='meat'){const r=rnd(3);soon(()=>{if(r==0){toast('uh oh...');addPoop();addPoop()}else if(r==1){toast('SPEED');busy=true;[15,85,15,85,50].forEach((p,i)=>soon(()=>walkTo(p,220),i*230));soon(()=>busy=false,1300)}else{toast('tastes like... yes');d.happy=100;hud()}},1600)}
   if(id=='soup'&&!rnd(3))soon(()=>{toast('that soup was suspicious');mood('sad',1500)},1600);return save()}
- if(it.type=='acc'){d.acc=d.acc==id?'':id;redraw();anim(a,[{transform:'none'},{transform:'scale(1.2,.8)'},{transform:'scale(.9,1.15) translateY(-30px)'},{transform:'none'}],500);burst(x,y-80,['✦','★'],14,90);busy=false;return save()}
+ if(it.type=='acc'){const on=worn(d.acc);d.acc=on.includes(id)?on.filter(a=>a!=id):[...on,id];redraw();anim(a,[{transform:'none'},{transform:'scale(1.2,.8)'},{transform:'scale(.9,1.15) translateY(-30px)'},{transform:'none'}],500);burst(x,y-80,['✦','★'],14,90);busy=false;return save()}
  if(hates(d.n,it)){d.happy=Math.max(0,d.happy-15);hud();toast(esc(dudeName(d.n))+' HATES that');sfx('s_angry');face('angry');
   prop(id,'left:30%;top:40%;width:34%',[{transform:'none'},{transform:'none',offset:.4},{transform:'translate(300%,-250%) rotate(900deg)',opacity:0}],{duration:1500,fill:'forwards'},1500);
   anim(a,[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:180,iterations:7});return done(1600)}

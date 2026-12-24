@@ -35,12 +35,19 @@ function flyCoins(from,n){const to=$('.coins img');if(!to||!from)return;if(n>0)s
 /* ---- dude ---- */
 const faceSrc=(n,m)=>DB.dudes[n]?I(n):I((n=='john'?'j_':n=='bob'?'b_':'f_')+m);
 function faceBox(n){if(n=='john')return[455,215,300,320];const[a,b,c,d]=HEAD[n],w=(c-a)*.72,h=(d-b)*.72;return[(a+c-w)/2,(b+d-h)/2,w,h]}
-function dudeHTML(n,mood='normal',acc=''){if(acc&&!getItem(acc).name)acc='';const pc=v=>v/10.8+'%',hb=HEAD[n]||HEAD.john,top=hb[1],cx=n=='john'||!HEAD[n]?540:(hb[0]+hb[2])/2,wh=DB.items[acc]&&DB.items[acc].where;
- const face=()=>{if(!HEAD[n])return'';const[x,y,w,h]=faceBox(n);return`<img class="face" src="${faceSrc(n,mood)}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)}">`};
+/* what a dude has on: one id (old saves) or a list of them */
+const worn=a=>[].concat(a||[]).filter(id=>id&&getItem(id).name);
+function accHTML(n,acc){const pc=v=>v/10.8+'%',hb=HEAD[n]||HEAD.john,top=hb[1],cx=n=='john'||!HEAD[n]?540:(hb[0]+hb[2])/2,wh=DB.items[acc]&&DB.items[acc].where;
+ if(wh)return`<img src="${I(acc)}" style="left:${wh.x}%;top:${wh.y}%;width:${wh.w}%">`;
  const X={x_scarf:w=>[cx-w*.42,hb[3]-w*.14,w*.84],x_beanie:w=>[cx-w*.55,top-w*.4,w*1.1]}[acc];
- const A=X?(([l,t,z])=>`<img src="${I(acc)}" style="left:${pc(l)};top:${pc(t)};width:${pc(z)}">`)(X(hb[2]-hb[0])):acc=='x_mitten'?[-1,1].map(k=>`<img src="${I(acc)}" style="left:${pc(cx+k*200-70)};top:${pc(hb[3]+(1080-hb[3])*.28)};width:${pc(140)};transform:scaleX(${k})">`).join(''):wh?`<img src="${I(acc)}" style="left:${wh.x}%;top:${wh.y}%;width:${wh.w}%">`:acc&&acc!='wings'?`<img src="${I(acc)}" style="left:${pc(cx-200)};top:${pc(top-(acc=='mustache'?90:180))};width:${pc(400)};height:${pc(240)};object-position:bottom">`:'';
- const W=acc=='wings'&&!wh?`<img src="${I('wings')}" style="left:2%;top:50%;width:40%"><img src="${I('wings')}" style="right:2%;top:50%;width:40%;transform:scaleX(-1)">`:'';
- return `<div class="dude">${W}<img src="${I(n)}" style="left:0;top:0;width:100%">${face()}${A}</div>`}
+ if(X){const[l,t,z]=X(hb[2]-hb[0]);return`<img src="${I(acc)}" style="left:${pc(l)};top:${pc(t)};width:${pc(z)}">`}
+ if(acc=='x_mitten')return[-1,1].map(k=>`<img src="${I(acc)}" style="left:${pc(cx+k*200-70)};top:${pc(hb[3]+(1080-hb[3])*.28)};width:${pc(140)};transform:scaleX(${k})">`).join('');
+ if(acc=='wings')return'';
+ return`<img src="${I(acc)}" style="left:${pc(cx-200)};top:${pc(top-(acc=='mustache'?90:180))};width:${pc(400)};height:${pc(240)};object-position:bottom">`}
+function dudeHTML(n,mood='normal',acc=''){const on=worn(acc),pc=v=>v/10.8+'%';
+ const face=()=>{if(!HEAD[n])return'';const[x,y,w,h]=faceBox(n);return`<img class="face" src="${faceSrc(n,mood)}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)}">`};
+ const W=on.includes('wings')&&!(DB.items.wings&&DB.items.wings.where)?`<img src="${I('wings')}" style="left:2%;top:50%;width:40%"><img src="${I('wings')}" style="right:2%;top:50%;width:40%;transform:scaleX(-1)">`:'';
+ return `<div class="dude">${W}<img src="${I(n)}" style="left:0;top:0;width:100%">${face()}${on.map(a=>accHTML(n,a)).join('')}</div>`}
 
 /* ---- login, menu ---- */
 function login(msg){playMusic('m_menu');let show=false,mode=Object.keys(DB.accounts).length?'login':'signup';const s=screen(`<img class="bg" src="${I(isPC()?'menu_pc':'menu')}" style="opacity:.35"><div class="col" style="position:relative;width:min(84%,420px);margin:12vh auto 0"><div class="pop" style="font-size:1.8em">NEW TO RaMD?</div>

@@ -40,13 +40,14 @@ function aPlayer(m,n){const a=DB.accounts[n],s=saveOf(n),pool=allDudes(),again=(
 function readImg(file,cb){const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,320/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/png'))};img.onerror=()=>toast('that is not a picture');img.src=u}
 function readSnd(file,cb){if(file.size>500000)return toast('sound too big (max 500 KB)',2500);const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(file)}
 
-function aItems(m){m.innerHTML=`<button class="wide" data-new>+ upload new item</button><div class="grid">${allItems().map(i=>`<div data-e="${i.id}"><img src="${I(i.id)}">${esc(i.name)}<br>${i.price}${i.hidden?' (hidden)':''}</div>`).join('')}</div>`;
+function aItems(m){m.innerHTML=`<button class="wide" data-new>+ upload new item</button><div class="grid">${allItems().map(i=>`<div data-e="${i.id}"><img src="${I(i.id)}">${esc(i.name)}<br>${i.price}${i.cur=='cookie'?' cookies':''}${i.hidden?' (hidden)':''}</div>`).join('')}</div>`;
  $('[data-new]',m).onclick=()=>aItem(m,'c'+Date.now().toString(36),true);$$('[data-e]',m).forEach(c=>c.onclick=()=>aItem(m,c.dataset.e))}
 function aItem(m,id,isNew){const it=isNew?{id,name:'',price:10,type:'food',food:20,custom:true}:getItem(id),o=copy(DB.items[id]||{});
  const likes=o.likes||NAMES.filter(n=>(LIKE[n]||[]).includes(id)),hates=o.hates||NAMES.filter(n=>(HATE[n]||[]).includes(id)),acts=o.acts||[],w=Object.assign({},o.where||WHERE),sounds=o.sounds||[];let img=o.img;
  const boxes=(k,list,sel,name)=>`<div class="checks">${list.map(x=>`<label><input type="checkbox" data-c="${k}" value="${x}" ${sel.includes(x)?'checked':''}>${esc(name(x))}</label>`).join('')}</div>`;
  m.innerHTML=`<h3>${isNew?'new item':esc(it.name)}</h3>${lab('picture','<input type="file" accept="image/*" data-img>')}<img data-pv class="pv" src="${img||(isNew?I('gift'):I(id))}">
  ${lab('name',`<input type="text" data-k="name" value="${esc(it.name)}">`)}${lab('price',num('price',it.price))}
+ ${lab('paid with',`<select data-k="cur">${[['coin','coins'],['cookie','cookies (festive tab)']].map(([v,t])=>`<option value="${v}" ${v==(it.cur||'coin')?'selected':''}>${t}</option>`).join('')}</select>`)}
  ${lab('type',`<select data-k="type" ${isNew?'':'disabled'}>${[['food','food'],['acc','accessory'],['other','others']].map(([v,t])=>`<option value="${v}" ${v==it.type?'selected':''}>${t}</option>`).join('')}</select>`)}
  ${lab('description',`<input type="text" data-k="desc" value="${esc(o.desc||DESC[id]||'')}">`)}
  <div data-only="food">${lab('fills hunger %',num('food',it.food||20))}</div>
@@ -64,7 +65,7 @@ function aItem(m,id,isNew){const it=isNew?{id,name:'',price:10,type:'food',food:
  $('[data-clr]',m).onclick=()=>{sounds.length=0;$('[data-sc]',m).textContent='0 uploaded'};
  $('[data-ok]',m).onclick=()=>{const name=$('[data-k=name]',m).value.trim(),type=$('[data-k=type]',m).value;if(!name)return toast('give it a name');if(isNew&&!img)return toast('upload a picture first');
   const got=k=>$$(`[data-c=${k}]:checked`,m).map(x=>x.value),prev=DB.items[id];
-  DB.items[id]={name,price:Math.max(0,+$('[data-k=price]',m).value||0),type,food:+$('[data-k=food]',m).value||0,img,sounds,likes:got('likes'),hates:got('hates'),acts:got('acts'),hidden:$('[data-hide]',m).checked,desc:$('[data-k=desc]',m).value.trim(),custom:!!it.custom};
+  DB.items[id]={name,cur:$('[data-k=cur]',m).value,price:Math.max(0,+$('[data-k=price]',m).value||0),type,food:+$('[data-k=food]',m).value||0,img,sounds,likes:got('likes'),hates:got('hates'),acts:got('acts'),hidden:$('[data-hide]',m).checked,desc:$('[data-k=desc]',m).value.trim(),custom:!!it.custom};
   if(type=='acc'&&(it.custom||JSON.stringify(w)!=JSON.stringify(WHERE)))DB.items[id].where=w;
   if(!persist()){prev?DB.items[id]=prev:delete DB.items[id];return}toast('saved');aItems(m)};
  sure($('[data-rm]',m),()=>{if(it.custom)delete DB.items[id];else DB.items[id]=Object.assign(DB.items[id]||{},{deleted:true});persist();aItems(m)});
