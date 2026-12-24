@@ -1,0 +1,15 @@
+RAISE A MOVIEDUDE - setup (do this once)
+
+FIREBASE  (console.firebase.google.com -> project movdud)
+1. Build > Authentication > Get started > Email/Password > Enable > Save.
+   (Players only type a name and password. The game makes the fake email itself.)
+2. Build > Firestore Database > Create database > pick asia-southeast1 > production mode.
+3. Firestore Database > Rules tab > delete everything > paste firestore.rules > Publish.
+
+PUT THE GAME ONLINE
+Upload everything in this folder (keep the a and vendor folders) to a web host.
+
+AFTER IT IS ONLINE
+Sign up YOURSELF FIRST. The first account becomes admin, permanently.
+Then send the link to friends.
+Install: open the link > browser menu > Add to Home screen.

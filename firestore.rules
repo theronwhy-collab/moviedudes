@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/meta/admin)
+        && get(/databases/$(database)/documents/meta/admin).data.uid == request.auth.uid;
+    }
+    // the first account claims admin; nobody can change it afterwards
+    match /meta/admin {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.banned == false;
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && resource.data.banned == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['save', 'last']));
+      allow delete: if isAdmin();
+    }
+    match /config/{doc} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /items/{doc}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /dudes/{doc}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /assets/{doc} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /news/gun {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && request.resource.data.keys().hasOnly(['id', 'name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+    }
+  }
+}
