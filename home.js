@@ -81,7 +81,7 @@ function poops(fresh=-1){const p=$('#pp');if(!p)return;p.innerHTML='';S.poop.for
 
 let dying=false;
 function die(why){if(dying)return;dying=true;decay();const d=D(),name=d?d.n:'';S.grave=d?Object.assign({},d,{doom:false}):null;S.dudes.splice(S.cur,1);S.cur=0;
- if(!S.dudes.length){const k=S;S=Object.assign(fresh(),{user:k.user,vm:k.vm,vs:k.vs,seen:k.seen,grave:k.grave,tree:k.tree,gifts:k.gifts,santaSeen:k.santaSeen,xseen:k.xseen,robot:k.robot,cookies:k.cookies})}
+ if(!S.dudes.length){const k=S;S=Object.assign(fresh(),{user:k.user,vm:k.vm,vs:k.vs,seen:k.seen,grave:k.grave,tree:k.tree,gifts:k.gifts,santaSeen:k.santaSeen,adSeen:k.adSeen,xseen:k.xseen,robot:k.robot,cookies:k.cookies})}
  closePanel(true);screen('');playMusic('');
  const veil=el('<div class="ohno">oh no!</div>');APP.append(veil);let done=false;const boom=()=>{if(done)return;done=true;veil.remove();dying=false;scene()};
  const a=sfx('s_ohno');a.onended=boom;setTimeout(boom,12300);

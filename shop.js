@@ -23,13 +23,19 @@ gift:'A misterious gift, badly rapped by our interns. Contains a nother problem.
 const TABS=[['acc','accessories'],['food','food'],['other','others']];
 
 /* fake pop-up ads. tapping the picture is the trap, the X is the way out */
-function shopAd(done){const list=R.adlist.map((on,i)=>on?i+1:0).filter(Boolean);if(!R.ads||!list.length||$('.adlay')||Math.random()*100>=R.adchance)return;
- const lay=el('<div class="adlay"></div>'),win=(title,img)=>el(`<div class="adwin pop"><div class="tbar"><span>${title}</span><i>X</i></div><img src="a/${img}.jpg"></div>`);
- const ad=win('FREE!!! - Internet Exploder','ad'+pick(list));lay.append(ad);APP.append(lay);sfx('s_reveal',.5,1200);
+const allAds=()=>[...R.adlist.map((on,i)=>({src:'a/ad'+(i+1)+'.jpg',on})),...R.cads.map(c=>({src:c.img,on:c.on}))];
+/* uploaded ads are stored as a reference to the picture, not the picture itself */
+const adSrc=async r=>r.startsWith('asset:')&&typeof unpack=='function'?(await unpack({img:r})).img:r;
+async function showAd(ref,done){const src=await adSrc(ref);if(!src)return;
+ const lay=el('<div class="adlay"></div>'),win=(title,pic)=>{const w=el(`<div class="adwin pop"><div class="tbar"><span>${title}</span><i>X</i></div><img></div>`);$('img',w).src=pic;return w};
+ const ad=win('FREE!!! - Internet Exploder',src);lay.append(ad);APP.append(lay);sfx('s_reveal',.5,1200);
  $('i',ad).onclick=()=>lay.remove();
  $('img',ad).onclick=()=>{ad.remove();const n=clamp(Math.round(R.adwins),1,30);let left=n;
-  for(let k=0;k<n;k++){const w=win('thankz.exe','ad_thankz');w.classList.add('small');w.style.left=rnd(48)+'%';w.style.top=4+rnd(66)+'%';w.style.animationDelay=k*.09+'s';lay.append(w);
-   $('i',w).onclick=()=>{w.remove();if(--left)return;lay.remove();const lost=Math.min(S.coins,Math.round(R.adfine));S.coins-=lost;save();sfx('s_lose');toast('you lost '+lost+' coins. lozer',2600);done()}}}}
+  for(let k=0;k<n;k++){const w=win('thankz.exe','a/ad_thankz.jpg');w.classList.add('small');w.style.left=rnd(48)+'%';w.style.top=4+rnd(66)+'%';w.style.animationDelay=k*.09+'s';lay.append(w);
+   $('i',w).onclick=()=>{w.remove();if(--left)return;lay.remove();const lost=Math.min(S.coins,Math.round(R.adfine));S.coins-=lost;save();sfx('s_lose');toast('you lost '+lost+' coins. lozer',2600);done&&done()}}}}
+function shopAd(done){const list=allAds().filter(a=>a.on);if(!R.ads||!list.length||$('.adlay')||Math.random()*100>=R.adchance)return;showAd(pick(list).src,done)}
+/* one the admin fired at this player. works even with random ads switched off */
+function adArrive(m){if(!m||!S.user||m.n<=(S.adSeen||0))return;S.adSeen=m.n;save();showAd(m.src,()=>{if($('#co'))hud()})}
 
 /* open the shop too many times in a row and Shopshop locks you out for a minute */
 let visits=[];

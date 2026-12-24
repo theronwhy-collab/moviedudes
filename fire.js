@@ -52,7 +52,7 @@ async function open_(user){const ref=col('users').doc(user.uid);const name0=new 
  DB.accounts={[u.name]:{uid:user.uid,admin:admin_,banned:false,last:Date.now(),save:S}};
  if(m.exists)news(m.data());if(g.exists)news({id:g.data().id,text:gunText(g.data().name)});
  lastOwn=0;flush();
- stops.push(ref.onSnapshot(s=>{if(s.exists&&s.data().santa)santaArrive(s.data().santa);if(s.exists&&duelCb&&s.data().duel)duelCb(s.data().duel);if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
+ stops.push(ref.onSnapshot(s=>{if(s.exists&&s.data().santa)santaArrive(s.data().santa);if(s.exists&&s.data().ad)adArrive(s.data().ad);if(s.exists&&duelCb&&s.data().duel)duelCb(s.data().duel);if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
   if(x.banned){logout();return go(()=>login('you are BANNED'))}
   clearTimeout(timer);timer=null;const keep={vm:S.vm,vs:S.vs,doing:S.doing};S=Object.assign(fresh(),JSON.parse(x.save),keep,{user:u.name});DB.accounts[u.name].save=S;synced.own=stable(S);
   if($('.nav')){$$('.fx',APP).forEach(e=>e.remove());go(S.dudes.length?home:menu)}},oops));
@@ -90,6 +90,7 @@ const live=f=>f&&f.d.turn!='over'&&Date.now()-f.last<100000;
 function levyWatch(q){fighters={};folks={};q.docs.forEach(x=>{if(x.id==myUid)return;const u=x.data(),sv=JSON.parse(u.save),d=sv.duel;folks[x.id]={name:u.name,last:u.last,tree:sv.tree,doing:sv.doing||''};if(d)fighters[x.id]={name:u.name,last:u.last,d}});ping();ctl&&ctl.draw()}
 /* quietly tells the admin when someone with a tree is looking the other way */
 let folks={};const gifted={};
+adSend=(uid,m)=>col('users').doc(uid).update({ad:m}).catch(oops);
 santaSend=(uid,m)=>{gifted[uid]=Date.now();col('users').doc(uid).update({santa:m}).catch(oops);ping()};
 function santaPing(){$$('.santaping').forEach(e=>e.remove());const uid=R.xmas&&Object.keys(folks).find(k=>{const f=folks[k];return f.tree&&Date.now()-f.last<100000&&/shop|chess|cup|catcher|games|bag/.test(f.doing)&&!(Date.now()-gifted[k]<120000)});if(!uid)return;
  const b=el(`<button class="santaping">gift ${esc(folks[uid].name)}</button>`);APP.append(b);b.onclick=()=>santaPick(uid,folks[uid].name)}
