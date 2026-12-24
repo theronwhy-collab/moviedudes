@@ -89,7 +89,7 @@ function aRules(m){const row=(t,k,i)=>lab(t,`<input type="number" step="any" dat
  $$('[data-ad]',m).forEach(x=>x.onchange=()=>{R.adlist[x.dataset.ad]=+x.checked;saveRules()});
  $$('[data-on]',m).forEach(x=>x.onchange=()=>{R.on[x.dataset.on]=+x.checked;saveRules()});
  $$('[data-l]',m).forEach(x=>x.onchange=()=>{R.lines[x.dataset.l]=x.value.trim()||RULES.lines[x.dataset.l];saveRules()});
- sure($('[data-def]',m),()=>{Object.assign(R,copy(RULES),{cads:R.cads});saveRules();aRules(m)})}
+ sure($('[data-def]',m),()=>{Object.assign(R,copy(RULES),{cads:R.cads,log:R.log});saveRules();aRules(m)})}
 
 function aDudes(m){m.innerHTML=`<p>gift odds: higher = more likely, 0 = never</p>${allDudes().map(n=>lab(`<img class="mini" src="${I(n)}">${esc(dudeName(n))}`,`<input type="number" min="0" data-o="${n}" value="${R.odds[n]??1}">`)).join('')}
  <h3>add a moviedude</h3><p>upload the whole dude with his face, square picture</p>${lab('name','<input type="text" data-n>')}${lab('picture','<input type="file" accept="image/*" data-img>')}<button data-add>add</button>

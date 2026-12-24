@@ -160,3 +160,4 @@ body.pc .tbar i,body.pc .tool i,body.pc .shelf>div{cursor:url(a/cur_arrow.png) 2
 .adwin img{display:block;width:100%;pointer-events:auto;cursor:pointer}
 .adwin .tbar i{min-width:2em;pointer-events:auto}
 .adwin.small{position:absolute;width:min(50vw,34vh,260px);animation-fill-mode:backwards}
+.logitem{width:100%;margin-bottom:.6em;text-align:left;overflow-wrap:anywhere}.logitem p{white-space:pre-wrap;margin:.3em 0}

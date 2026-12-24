@@ -171,9 +171,16 @@ function dailyBoard(){const got=()=>S.daily==new Date().toDateString();const n=S
  $('#cl',p).onclick=()=>{if(got())return;const slot=$('#bd',p).children[1+show];if(!show)$$('#bd>div',p).forEach(x=>x.innerHTML='');S.daily=new Date().toDateString();S.days++;S.rubs=0;S.coins+=earn(R.daily);sfx('s_daily');slot.innerHTML=`<img src="${I('coin')}" style="max-width:70%;max-height:80%">`;anim(slot,[{scale:3,opacity:0},{scale:.8,opacity:1},{scale:1}],400);flyCoins(slot,earn(R.daily));hud();$('#cl',p).textContent='come back tomorrow'}}
 
 function settings(){const p=panel('settings',`<div class="col"><div>account: ${esc(S.user||'not logged in')}</div><div>music<br><input type="range" id="vm" max="1" step=".05" value="${S.vm}"></div><div>sounds<br><input type="range" id="vs" max="1" step=".05" value="${S.vs}"></div>
-${S.user?'<button id="lo">log out</button>':''}${me()&&me().admin?'<button id="ad">ADMIN PANEL</button>':''}</div>`);
+<button id="ulog">update log</button>${S.user?'<button id="lo">log out</button>':''}${me()&&me().admin?'<button id="ad">ADMIN PANEL</button>':''}</div>`);
  $('#vm',p).oninput=e=>{S.vm=+e.target.value;if(music)music.volume=S.vm*.6;save()};$('#vs',p).onchange=e=>{S.vs=+e.target.value;sfx('s_click');save()};
+ $('#ulog',p).onclick=()=>updateLog();
  if($('#lo',p))$('#lo',p).onclick=()=>{logout();closePanel(true);go(login)};if($('#ad',p))$('#ad',p).onclick=()=>admin()}
+
+/* everyone reads it, only the admin writes it */
+function updateLog(){const boss=me()&&me().admin,p=panel('update log',`<div class="col">${boss?'<input type="text" id="lt" placeholder="title" maxlength="60"><textarea id="lx" rows="4" placeholder="what changed?" style="width:100%"></textarea><button id="lp">post</button>':''}<div id="ll" style="width:100%"></div></div>`);
+ const draw=()=>{$('#ll',p).innerHTML=R.log.map((e,i)=>`<fieldset class="logitem"><legend>${esc(e.title||'update')}</legend><small>${new Date(e.id).toLocaleDateString()}</small><p>${esc(e.text)}</p>${boss?`<button data-rml="${i}">delete</button>`:''}</fieldset>`).join('')||'<p style="text-align:center">nothing here yet</p>';
+  $$('[data-rml]',p).forEach(b=>sure(b,()=>{R.log=R.log.filter((_,i)=>i!=b.dataset.rml);saveRules();draw()}))};
+ draw();if(boss)$('#lp',p).onclick=()=>{const title=$('#lt',p).value.trim(),text=$('#lx',p).value.trim();if(!text)return toast('write something first');R.log=[{id:Date.now(),title,text},...R.log];saveRules();$('#lt',p).value=$('#lx',p).value='';draw();toast('posted')}}
 
 let wasPC;
 function start(){wasPC=isPC();document.body.classList.toggle('pc',wasPC);let n;try{n=localStorage.ramd_me}catch(e){}const a=DB.accounts[n];if(a&&!a.banned){enter(n);menu()}else login(a?'you are BANNED':'')}
