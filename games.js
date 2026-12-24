@@ -70,7 +70,7 @@ function match(lv){let B=START,sel=-1,over=false,thinking=false;const[,name]=LV[
  const paint=()=>{const M=sel<0?[]:legal(B,true).filter(m=>m[0]==sel);sq.forEach((d,i)=>{d.style.boxShadow=i==sel?'inset 0 0 0 4px #ffa000':M.some(m=>m[1]==i)?'inset 0 0 0 4px #00c3ff':''})};
  function doMove([i,j]){const cap=pieces[j];if(cap){anim(cap,[{opacity:1},{opacity:0,scale:1.8,rotate:'200deg'}],{duration:350,fill:'forwards'}).onfinish=()=>cap.remove();sfx('s_capture')}else sfx('s_move');
   const e=pieces[i];delete pieces[i];pieces[j]=e;Object.assign(e.style,xy(j));const was=B[i];B=mk(B,[i,j]);if(B[j]!=was)e.src=I((isW(B[j])?'w':'b')+B[j].toLowerCase());anim(e,[{scale:1},{scale:1.3},{scale:1}],300)}
- function end(won,text){over=true;msg(text);$('#rs',p).textContent='play again';if(won){const v=earn(R.pay[lv]);S.coins+=v;sfx('s_chesswin');flyCoins(bd,12);burst(innerWidth/2,innerHeight/2,['★','✦'],40,220)}else sfx('s_lose');hud();save()}
+ function end(won,text){over=true;if(duel){duel.turn='over';share()}msg(text);$('#rs',p).textContent='play again';if(won){const v=earn(R.pay[lv]);S.coins+=v;sfx('s_chesswin');flyCoins(bd,12);burst(innerWidth/2,innerHeight/2,['★','✦'],40,220)}else sfx('s_lose');hud();save()}
  async function zap(){over=true;thinking=true;msg('NO.');await wait(350);const box=$('.levy',p);
   const targets=Object.keys(pieces).map(Number).filter(i=>isW(B[i])).sort(()=>Math.random()-.5);
   for(const i of targets){if(!bd.isConnected)return;const e=pieces[i],eyes=$$('.eye',box).map(mid),[tx,ty]=mid(e);sfx('laser',1);
@@ -95,11 +95,30 @@ function match(lv){let B=START,sel=-1,over=false,thinking=false;const[,name]=LV[
  /* one attack at a time, whoever asks */
  function assault(n){return attacking=(attacking||Promise.resolve()).then(async()=>{for(let k=0;k<n&&bd.isConnected&&!over;k++){await strike();if(n>1)await wait(300+rnd(600))}})}
  function ambush(){setTimeout(async()=>{if(!bd.isConnected||over)return;
-   if(!thinking&&canParry()){thinking=true;sel=-1;paint();await assault(1);if(!bd.isConnected||over)return;thinking=false;
+   if(!thinking&&!duel&&canParry()){thinking=true;sel=-1;paint();await assault(1);if(!bd.isConnected||over)return;thinking=false;
     if(!legal(B,true).length)end(false,inCheck(B,true)?'checkmate. you lose':'stalemate. nobody wins');else msg(inCheck(B,true)?'check!':'your turn')}
    ambush()},4000+rnd(8000))}
  if(lv==3)ambush();
+ /* live mode: the admin is Levy. the match is shared through the player's own save */
+ let duel=lv==3&&R.live&&window.DUEL&&!(me()&&me().admin)?{id:Date.now(),turn:'w',cmd:{},moveN:0,atkN:0,seen:0,res:null,taken:false}:null;
+ const share=()=>duel&&DUEL.send({id:duel.id,b:B,turn:over?'over':duel.turn,res:duel.res});
+ async function incoming(n){if(over)return;const mine=()=>B.split('').filter(isW).length,before=mine();thinking=true;sel=-1;paint();await assault(1);if(!bd.isConnected||over||!duel)return;
+  duel.res={n,hit:mine()<before};if(duel.turn=='w'){thinking=false;if(!legal(B,true).length)return end(false,inCheck(B,true)?'checkmate. you lose':'stalemate. nobody wins');msg(inCheck(B,true)?'check!':'your turn')}share()}
+ async function theirMove(){const t0=Date.now();while(duel&&bd.isConnected&&!over){const c=duel.cmd;
+   if(c.moveN>duel.moveN){duel.moveN=c.moveN;if(legal(B,false).some(m=>m[0]==c.from&&m[1]==c.to))return[c.from,c.to];share()}
+   if(Date.now()-Math.max(t0,duel.seen)>(duel.taken?90000:20000))return null;await wait(300)}return null}
+ if(duel){const mine=duel;DUEL.listen(c=>{if(duel!==mine||c.id!=duel.id||over||!bd.isConnected)return;duel.cmd=c;duel.seen=Date.now();
+   if(c.take&&!duel.taken){duel.taken=true;toast('Evil Levy is REAL now. get ready to parry',2500)}
+   if(c.attackN>duel.atkN){duel.atkN=c.attackN;incoming(c.attackN)}});share();
+  const gone=setInterval(()=>{if(bd.isConnected)return;clearInterval(gone);if(S.duel&&S.duel.id==mine.id)DUEL.send(Object.assign({},S.duel,{turn:'over'}))},1000)}
  async function reply(){thinking=true;msg(name+' is thinking...');await wait(450+rnd(400));if(!bd.isConnected)return;let M=legal(B,false);
+ if(duel){if(!B.includes('k'))return end(true,'you got his king! you win');
+   if(!M.length)return inCheck(B,false)?end(true,'CHECKMATE! you beat the real Levy'):end(false,'stalemate. nobody wins');
+   duel.turn='b';share();msg(duel.taken?'Evil Levy is thinking...':'waiting for Evil Levy...');
+   const m=await theirMove();if(!bd.isConnected||over)return;
+   if(m){doMove(m);duel.turn='w';if(!B.includes('K'))return end(false,'he took your king. you lose');
+    if(!legal(B,true).length)return end(false,inCheck(B,true)?'checkmate. you lose':'stalemate. nobody wins');thinking=false;share();return msg(inCheck(B,true)?'check!':'your turn')}
+   duel.turn='over';share();duel=null;M=legal(B,false)}
   if(lv==3&&!canParry()&&(!M.length||score(B)<0||inCheck(B,false)))return zap();
   /* cornered: three shots in a row before it counts */
   if(lv==3&&canParry()){if(!B.includes('k'))return end(true,'you got his king! you win');

@@ -48,16 +48,17 @@ async function open_(user){const ref=col('users').doc(user.uid);const name0=new 
  synced={};known={};const rs=await col('config').doc('rules').get();applyRules(rs.exists?JSON.parse(rs.data().json):{});synced.rules=JSON.stringify(DB.rules);
  await takeList('items',await col('items').get());await takeList('dudes',await col('dudes').get());
  DB.msg=null;const m=await col('config').doc('msg').get(),g=await col('news').doc('gun').get();
- S=Object.assign(fresh(),JSON.parse(u.save),{user:u.name});myUid=user.uid;seenAdmin=u.adminAt||0;synced.own=stable(S);
+ S=Object.assign(fresh(),JSON.parse(u.save),{user:u.name});delete S.duel;myUid=user.uid;seenAdmin=u.adminAt||0;synced.own=stable(S);
  DB.accounts={[u.name]:{uid:user.uid,admin:admin_,banned:false,last:Date.now(),save:S}};
  if(m.exists)news(m.data());if(g.exists)news({id:g.data().id,text:gunText(g.data().name)});
  lastOwn=0;flush();
- stops.push(ref.onSnapshot(s=>{if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
+ stops.push(ref.onSnapshot(s=>{if(s.exists&&duelCb&&s.data().duel)duelCb(s.data().duel);if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
   if(x.banned){logout();return go(()=>login('you are BANNED'))}
   clearTimeout(timer);timer=null;const keep={vm:S.vm,vs:S.vs,doing:S.doing};S=Object.assign(fresh(),JSON.parse(x.save),keep,{user:u.name});DB.accounts[u.name].save=S;synced.own=stable(S);
   if($('.nav')){$$('.fx',APP).forEach(e=>e.remove());go(S.dudes.length?home:menu)}},oops));
  stops.push(col('config').doc('msg').onSnapshot(s=>s.exists&&news(s.data())));
  stops.push(col('news').doc('gun').onSnapshot(s=>s.exists&&news({id:s.data().id,text:gunText(s.data().name)})));
+ if(admin_){const t=setInterval(ping,10000);stops.push(()=>clearInterval(t),col('users').onSnapshot(levyWatch,oops))}
  if(!admin_){stops.push(col('config').doc('rules').onSnapshot(s=>s.exists&&applyRules(JSON.parse(s.data().json))));
   stops.push(col('items').onSnapshot(s=>takeList('items',s)));stops.push(col('dudes').onSnapshot(s=>takeList('dudes',s)))}}
 
@@ -66,7 +67,7 @@ signup=async function(n,pw){if(!/^[A-Za-z0-9 _-]{1,20}$/.test(n))return'name: le
  try{await timed((async()=>{const c=await AUTH.createUserWithEmailAndPassword(mail(n),pw);
   await col('users').doc(c.user.uid).set({name:n,save:JSON.stringify(Object.assign(fresh(),{user:n})),last:Date.now(),banned:false,adminAt:0});await open_(c.user)})());return''}
  catch(e){if(e.code=='auth/email-already-in-use'){const x=await logon(n,pw);return x=='wrong name or password'?'that name is taken':x}return why(e)}};
-logout=function(){flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
+logout=function(){duelCb=null;fighters={};ctl=null;$$('.challenge,.duel').forEach(e=>e.remove());flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
 broadcast=function(t){const id=Date.now(),gun=t==gunText(S.user);DB.msg={id,text:t};(gun?col('news').doc('gun').set({id,name:S.user}):col('config').doc('msg').set({id,text:t})).catch(oops)};
 
 /* keep the player list's "doing now" lines live while it is on screen */
@@ -81,3 +82,26 @@ admin=async function(tab){if(!me()||!me().admin)return;try{await flush();const q
 
 start=function(){wasPC=isPC();document.body.classList.toggle('pc',wasPC);screen('<div class="col" style="position:absolute;inset:0;justify-content:center">loading...</div>');
  const off=AUTH.onAuthStateChanged(async user=>{off();if(!user)return login();try{await timed(open_(user));menu()}catch(e){login(e.code=='banned'?e.message:why(e))}})};
+
+/* ---- live Evil Levy ---- */
+let duelCb=null,fighters={},ctl=null;
+window.DUEL={send(d){S.duel=d;flush()},listen(f){duelCb=f}};
+const live=f=>f&&f.d.turn!='over'&&Date.now()-f.last<100000;
+function levyWatch(q){fighters={};q.docs.forEach(x=>{if(x.id==myUid)return;const u=x.data(),d=JSON.parse(u.save).duel;if(d)fighters[x.id]={name:u.name,last:u.last,d}});ping();ctl&&ctl.draw()}
+function ping(){$$('.challenge').forEach(e=>e.remove());const uid=R.live&&!ctl&&Object.keys(fighters).find(k=>live(fighters[k]));if(!uid)return;
+ const b=el(`<button class="challenge">${esc(fighters[uid].name)} is fighting Levy. BE HIM</button>`);APP.append(b);b.onclick=()=>control(uid)}
+function control(uid){const f=fighters[uid];if(!f)return;const id=f.d.id,cmd={id,take:1,moveN:0,from:0,to:0,attackN:0};let sel=-1,sent='',cool=0,told=0;
+ const box=el(`<div class="adm duel"><header><b>you are Evil Levy</b><button data-x>leave</button></header><main><div class="col"><div data-m></div><div class="board"></div><button data-atk>ATTACK</button></div></main></div>`);APP.append(box);
+ const send=()=>col('users').doc(uid).update({duel:cmd}).catch(oops);
+ const draw=()=>{const now=fighters[uid],bd=$('.board',box),m=$('[data-m]',box),atk=$('[data-atk]',box);if(!now||now.d.id!=id||now.d.turn=='over'){m.textContent='the fight is over';atk.disabled=true;return}
+  const B=now.d.b,mine=now.d.turn=='b'&&sent!=B,M=mine&&sel>=0?legal(B,false).filter(x=>x[0]==sel):[];
+  if(now.d.res&&now.d.res.n!=told){told=now.d.res.n;toast(now.d.res.hit?'direct hit!':'they parried you!')}
+  m.textContent=`vs ${now.name} - ${mine?'your move (black)':'waiting for them'}`;bd.innerHTML='';
+  for(let k=0;k<64;k++){const i=63-k,pos=`left:${(k&7)*12.5}%;top:${(k>>3)*12.5}%`,s=el(`<div class="sq" style="${pos};background:${((k>>3)+(k&7))%2?'#bbb':'#fff'}" data-sq="${i}"></div>`);
+   if(i==sel)s.style.boxShadow='inset 0 0 0 4px #f00';else if(M.some(x=>x[1]==i))s.style.boxShadow='inset 0 0 0 4px #00c3ff';
+   s.onclick=()=>{if(!mine)return;if(M.some(x=>x[1]==i)){cmd.moveN=Date.now();cmd.from=sel;cmd.to=i;sel=-1;sent=B;sfx('s_move');send()}else sel=B[i]!='.'&&!isW(B[i])?i:-1;draw()};
+   bd.append(s);if(B[i]!='.')bd.append(el(`<img class="pce" src="${I((isW(B[i])?'w':'b')+B[i].toLowerCase())}" style="${pos}">`))}};
+ ctl={draw};$$('.challenge').forEach(e=>e.remove());
+ $('[data-x]',box).onclick=()=>{ctl=null;box.remove()};
+ $('[data-atk]',box).onclick=()=>{if(Date.now()<cool)return;cool=Date.now()+2500;cmd.attackN=Date.now();sfx('laser');send();const b=$('[data-atk]',box);b.disabled=true;setTimeout(()=>{b.disabled=false;draw()},2500)};
+ send();draw()}
