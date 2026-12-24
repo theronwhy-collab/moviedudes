@@ -44,7 +44,7 @@ function xNotice(then){const d=el(`<div class="dlg"><div class="pop" style="widt
  STAGE.firstChild.append(d);const x=()=>{S.xseen=true;save();d.remove();then()};$('i',d).onclick=x;$('button',d).onclick=x}
 
 /* ---- snowgift catcher ---- */
-function catcher(){if(!R.xmas)return;const p=panel('snowgift catcher',`<div class="catch"><img class="bg" src="a/x_catch.svg"><div class="chud"></div><div class="me">${dudeHTML(D().n,'normal',D().acc)}</div><button class="go">start</button></div>`);
+function catcher(){if(!R.xmas)return;const p=panel('snowgift catcher',`<div class="catch"><img class="bg" src="a/x_catch.jpg"><div class="chud"></div><div class="me">${dudeHTML(D().n,'normal',D().acc)}</div><button class="go">start</button></div>`);
  const a=$('.catch',p),me_=$('.me',p),hudC=$('.chud',p),btn=$('.go',p);let playing=false,x=.5,grab=null,lives,level,caught,got,frozen,gifts,men,last,nextGift,nextMan;
  const W=()=>a.clientWidth,H=()=>a.clientHeight,place=()=>me_.style.left=x*100+'%';place();
  const show=()=>hudC.innerHTML=`level ${level} &nbsp; ${'♥'.repeat(Math.max(0,lives))} &nbsp; <img src="${I('x_cookie')}">${got}`;
