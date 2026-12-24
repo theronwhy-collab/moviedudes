@@ -21,7 +21,7 @@ document.addEventListener('visibilitychange',()=>{if(music)document.hidden?music
 const anim=(e,k,o)=>e&&e.animate(k,typeof o=='number'?{duration:o,easing:'ease-in-out'}:o);
 let timers=[];const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t},every=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function screen(html){timers.forEach(clearTimeout);timers=[];stopSong();STAGE.innerHTML=`<div class="screen">${html}</div>`;$$('.fx,.toast',APP).forEach(e=>e.remove());save();return STAGE.firstChild}
+function screen(html){hush();timers.forEach(clearTimeout);timers=[];stopSong();STAGE.innerHTML=`<div class="screen">${html}</div>`;$$('.fx,.toast',APP).forEach(e=>e.remove());save();return STAGE.firstChild}
 let wiping=false;
 function go(fn){if(wiping)return;wiping=true;const w=$('#wipe');
  anim(w,[{transform:'translateX(120%)'},{transform:'translateX(0)'}],{duration:260,easing:'cubic-bezier(.5,0,.8,.5)',fill:'forwards'}).onfinish=()=>{fn();anim(w,[{transform:'translateX(0)'},{transform:'translateX(-120%)'}],{duration:330,easing:'cubic-bezier(.2,.5,.4,1)',fill:'forwards'}).onfinish=()=>{wiping=false}}}
@@ -57,8 +57,9 @@ function menu(){playMusic('m_menu');const s=screen(`<img class="bg" src="${I(isP
  $('#ul',s).onclick=()=>anim($('#ul'),[{rotate:'0deg'},{rotate:'360deg'}],500)}
 
 /* ---- intro ---- */
-let typer;
-function typeOut(box,text,{frames,sound,done}){clearInterval(typer);let i=0;const a=sound?sfx(sound):null;if(a)a.loop=true;const stop=()=>{a&&a.pause();frames&&frames(0)};
+let typer,talker;
+const hush=()=>{clearInterval(typer);talker&&talker.pause();talker=null};
+function typeOut(box,text,{frames,sound,done}){hush();let i=0;const a=talker=sound?sfx(sound):null;if(a)a.loop=true;const stop=()=>{a&&a.pause();frames&&frames(0)};
  typer=every(()=>{if(!box.isConnected){clearInterval(typer);return stop()}box.textContent=text.slice(0,++i);frames&&frames(i%2);if(i>=text.length){clearInterval(typer);stop();done&&done()}},55);timers.push(setTimeout(()=>a&&a.pause(),text.length*60+200))}
 function intro(){playMusic('m_menu');const s=screen(`<div id="m" class="abs" style="left:50%;bottom:30%;translate:-50% 0;width:min(84vw,48vh)"><img class="breath" src="${I('man')}" style="width:100%"></div>
 <div id="bb" class="abs" style="left:50%;top:3%;width:min(70vw,34vh);aspect-ratio:1.1;scale:0"><img class="abs" src="${I('bubble')}" style="width:100%;height:100%"><div id="t" class="abs" style="inset:12% 12% 22%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.15em"></div></div>

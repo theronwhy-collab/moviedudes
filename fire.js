@@ -67,7 +67,7 @@ signup=async function(n,pw){if(!/^[A-Za-z0-9 _-]{1,20}$/.test(n))return'name: le
  try{await timed((async()=>{const c=await AUTH.createUserWithEmailAndPassword(mail(n),pw);
   await col('users').doc(c.user.uid).set({name:n,save:JSON.stringify(Object.assign(fresh(),{user:n})),last:Date.now(),banned:false,adminAt:0});await open_(c.user)})());return''}
  catch(e){if(e.code=='auth/email-already-in-use'){const x=await logon(n,pw);return x=='wrong name or password'?'that name is taken':x}return why(e)}};
-logout=function(){duelCb=null;fighters={};folks={};ctl=null;$$('.challenge,.duel,.santaping,.santa').forEach(e=>e.remove());flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
+logout=function(){duelCb=null;fighters={};folks={};ctl=null;$$('.challenge,.duel,.santaping,.santa,.adlay').forEach(e=>e.remove());flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
 broadcast=function(t){const id=Date.now(),gun=t==gunText(S.user);DB.msg={id,text:t};(gun?col('news').doc('gun').set({id,name:S.user}):col('config').doc('msg').set({id,text:t})).catch(oops)};
 
 /* keep the player list's "doing now" lines live while it is on screen */

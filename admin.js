@@ -70,7 +70,8 @@ function aItem(m,id,isNew){const it=isNew?{id,name:'',price:10,type:'food',food:
  $('[data-back]',m).onclick=()=>aItems(m)}
 
 function aRules(m){const row=(t,k,i)=>lab(t,`<input type="number" step="any" data-r="${k}" ${i!=null?`data-i="${i}"`:''} value="${i!=null?R[k][i]:R[k]}">`);
- m.innerHTML=`<h3>Christmas</h3>${lab('Christmas event',`<select data-r="xmas">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.xmas?'selected':''}>${t}</option>`).join('')}</select>`)}${row('hours until frozen','coldH')}${['elf','snowman','reindeer','krampus'].map((n,i)=>row(n+' cookie prize','xpay',i)).join('')}
+ m.innerHTML=`<h3>Shop ads</h3>${lab('pop-up ads',`<select data-r="ads">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.ads?'selected':''}>${t}</option>`).join('')}</select>`)}${row('chance per shop visit, %','adchance')}${row('coins lost if they fall for it','adfine')}${row('how many thankz windows','adwins')}${R.adlist.map((on,i)=>lab(`<img class="mini" src="a/ad${i+1}.jpg">ad ${i+1}`,`<input type="checkbox" data-ad="${i}" ${on?'checked':''}>`)).join('')}
+ <h3>Christmas</h3>${lab('Christmas event',`<select data-r="xmas">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.xmas?'selected':''}>${t}</option>`).join('')}</select>`)}${row('hours until frozen','coldH')}${['elf','snowman','reindeer','krampus'].map((n,i)=>row(n+' cookie prize','xpay',i)).join('')}
  <h3>Evil Levy</h3>${lab('I play as Evil Levy (live)',`<select data-r="live">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.live?'selected':''}>${t}</option>`).join('')}</select>`)}${lab('who can parry and beat the bot',`<select data-r="parry">${['nobody','only me','everyone'].map((t,v)=>`<option value="${v}" ${v==R.parry?'selected':''}>${t}</option>`).join('')}</select>`)}${row('parry time, ms (higher is easier)','parryMs')}${row('think depth (0-3)','levyDepth')}${row('random moves %','levyRandom')}
  <h3>events</h3>${lab('coin multiplier',`<select data-r="mult">${[1,2,3,5,10].map(v=>`<option ${v==R.mult?'selected':''}>${v}</option>`).join('')}</select>`)}
  <h3>coins</h3>${row('head rub','rub')}${row('paid rubs per day','rubCap')}${row('small poop','poopPay',0)}${row('medium poop','poopPay',1)}${row('big poop','poopPay',2)}${row('daily reward','daily')}
@@ -82,6 +83,7 @@ function aRules(m){const row=(t,k,i)=>lab(t,`<input type="number" step="any" dat
  <button data-def>back to normal rules</button>`;
  $$('[data-r]',m).forEach(x=>x.onchange=()=>{let v=Math.max(0,+x.value||0);const k=x.dataset.r;if(k=='depth'||k=='levyDepth')v=Math.min(3,Math.round(v));if(k=='cupMax'||k=='cupStart')v=clamp(Math.round(v),2,8);if(k=='hungerH'||k=='sadH'||k=='poopMin'||k=='awakeH'||k=='sleepMin'||k=='coldH')v=Math.max(.1,v);
   x.dataset.i!=null?R[k][x.dataset.i]=v:R[k]=v;x.value=v;saveRules()});
+ $$('[data-ad]',m).forEach(x=>x.onchange=()=>{R.adlist[x.dataset.ad]=+x.checked;saveRules()});
  $$('[data-on]',m).forEach(x=>x.onchange=()=>{R.on[x.dataset.on]=+x.checked;saveRules()});
  $$('[data-l]',m).forEach(x=>x.onchange=()=>{R.lines[x.dataset.l]=x.value.trim()||RULES.lines[x.dataset.l];saveRules()});
  sure($('[data-def]',m),()=>{Object.assign(R,copy(RULES));saveRules();aRules(m)})}
