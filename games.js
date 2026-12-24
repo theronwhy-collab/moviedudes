@@ -108,13 +108,13 @@ function match(lv){let B=START,sel=-1,over=false,thinking=false;const[,name]=LV[
    if(c.moveN>duel.moveN){duel.moveN=c.moveN;if(legal(B,false).some(m=>m[0]==c.from&&m[1]==c.to))return[c.from,c.to];share()}
    if(Date.now()-Math.max(t0,duel.seen)>(duel.taken?90000:20000))return null;await wait(300)}return null}
  if(duel){const mine=duel;DUEL.listen(c=>{if(duel!==mine||c.id!=duel.id||over||!bd.isConnected)return;duel.cmd=c;duel.seen=Date.now();
-   if(c.take&&!duel.taken){duel.taken=true;toast('Evil Levy is REAL now. get ready to parry',2500)}
+   if(c.take&&!duel.taken)duel.taken=true;
    if(c.attackN>duel.atkN){duel.atkN=c.attackN;incoming(c.attackN)}});share();
   const gone=setInterval(()=>{if(bd.isConnected)return;clearInterval(gone);if(S.duel&&S.duel.id==mine.id)DUEL.send(Object.assign({},S.duel,{turn:'over'}))},1000)}
  async function reply(){thinking=true;msg(name+' is thinking...');await wait(450+rnd(400));if(!bd.isConnected)return;let M=legal(B,false);
  if(duel){if(!B.includes('k'))return end(true,'you got his king! you win');
-   if(!M.length)return inCheck(B,false)?end(true,'CHECKMATE! you beat the real Levy'):end(false,'stalemate. nobody wins');
-   duel.turn='b';share();msg(duel.taken?'Evil Levy is thinking...':'waiting for Evil Levy...');
+   if(!M.length)return inCheck(B,false)?end(true,'CHECKMATE! you win'):end(false,'stalemate. nobody wins');
+   duel.turn='b';share();msg(name+' is thinking...');
    const m=await theirMove();if(!bd.isConnected||over)return;
    if(m){doMove(m);duel.turn='w';if(!B.includes('K'))return end(false,'he took your king. you lose');
     if(!legal(B,true).length)return end(false,inCheck(B,true)?'checkmate. you lose':'stalemate. nobody wins');thinking=false;share();return msg(inCheck(B,true)?'check!':'your turn')}
