@@ -125,3 +125,7 @@ body.pc .tbar i,body.pc .tool i,body.pc .shelf>div{cursor:url(a/cur_arrow.png) 2
 #cord i{flex:1;width:4px;background:#000;border-radius:2px}.night #cord i{background:#fff}
 #cord img{width:1.8em}
 .now{color:#080}
+
+.guard{position:absolute;inset:0;z-index:135;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.danger{width:min(56vw,30vh);aspect-ratio:1.1;background:#f00;clip-path:polygon(50% 0,100% 100%,0 100%);display:flex;align-items:flex-end;justify-content:center;animation:popin .12s}
+.danger b{color:#fff;font-size:5em;line-height:1.1}

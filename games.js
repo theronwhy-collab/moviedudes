@@ -43,7 +43,8 @@ function search(B,depth,white,a,b){if(!B.includes('k'))return-999;if(!B.includes
  const ms=moves(B,white).sort((x,y)=>(VAL[(B[y[1]]||'').toLowerCase()]||0)-(VAL[(B[x[1]]||'').toLowerCase()]||0));
  if(!white){let v=-1e9;for(const m of ms){v=Math.max(v,search(mk(B,m),depth-1,true,a,b));a=Math.max(a,v);if(a>=b)break}return v}
  let v=1e9;for(const m of ms){v=Math.min(v,search(mk(B,m),depth-1,false,a,b));b=Math.min(b,v);if(a>=b)break}return v}
-function best(B,lv){const M=legal(B,false);if(!M.length)return null;if(Math.random()*100<R.random[lv])return pick(M);const depth=R.depth[lv];
+function best(B,lv){const M=legal(B,false);if(!M.length)return null;/* Evil Levy is bad at chess. the laser is all he has */
+ if(Math.random()*100<(lv==3?R.levyRandom:R.random[lv]))return pick(M);const depth=lv==3?R.levyDepth:R.depth[lv];
  let bs=-1e9,bm=[];for(const m of M){const v=search(mk(B,m),depth,true,-1e9,1e9)+Math.random()*.05;if(v>bs){bs=v;bm=m}}return bm}
 
 const LV=[['Easy','Chess Larpee','larp'],['Medium','Grandmaster','gm'],['Hard','Bobby Fischer','fischer'],['Impossible','Evil Levy','levy']];
@@ -76,8 +77,26 @@ function match(lv){let B=START,sel=-1,over=false,thinking=false;const[,name]=LV[
    eyes.forEach(([x,y])=>{const l=el(`<div class="fx" style="left:${x}px;top:${y-3}px;height:6px;width:${Math.hypot(tx-x,ty-y)}px;background:#f00;box-shadow:0 0 10px 3px #f00;transform-origin:0 50%;rotate:${Math.atan2(ty-y,tx-x)}rad;z-index:130"></div>`);APP.append(l);setTimeout(()=>l.remove(),100)});
    anim(e,[{filter:'none',opacity:1},{filter:'brightness(3) sepia(1) saturate(9)',opacity:1,offset:.5},{filter:'blur(6px)',opacity:0,scale:1.6}],{duration:200,fill:'forwards'}).onfinish=()=>e.remove();delete pieces[i];B=B.slice(0,i)+'.'+B.slice(i+1);await wait(100)}
   end(false,'GOOD GAME. I win.')}
- async function reply(){thinking=true;msg(name+' is thinking...');await wait(450+rnd(400));if(!bd.isConnected)return;const M=legal(B,false);
-  if(lv==3&&(!M.length||score(B)<0||inCheck(B,false)))return zap();
+ /* parry mode: a warning shows, tap in time to bounce the laser back */
+ const canParry=()=>R.parry==2||(R.parry==1&&!!(me()&&me().admin));
+ function beam(x,y,tx,ty){const l=el(`<div class="fx" style="left:${x}px;top:${y-3}px;height:6px;width:${Math.hypot(tx-x,ty-y)}px;background:#f00;box-shadow:0 0 10px 3px #f00;transform-origin:0 50%;rotate:${Math.atan2(ty-y,tx-x)}rad;z-index:130"></div>`);APP.append(l);setTimeout(()=>l.remove(),120)}
+ function parry(){return new Promise(res=>{const o=el('<div class="guard"></div>');APP.append(o);let armed=false,done=false,t;
+  const finish=r=>{if(done)return;done=true;clearTimeout(t);o.remove();res(r)};
+  o.onpointerdown=()=>finish(armed?'ok':'early');
+  t=setTimeout(()=>{armed=true;o.innerHTML='<div class="danger"><b>!</b></div>';sfx('s_move');t=setTimeout(()=>finish('late'),R.parryMs)},600+rnd(1100))})}
+ async function assault(n){const box=$('.levy',p);
+  for(let k=0;k<n;k++){const targets=Object.keys(pieces).map(Number).filter(i=>isW(B[i])&&B[i]!='K');if(!targets.length)break;
+   msg('get ready to PARRY'+(n>1?` (${k+1}/${n})`:''));const result=await parry();if(!bd.isConnected)return false;
+   const i=pick(targets),e=pieces[i],eyes=$$('.eye',box).map(mid),[tx,ty]=mid(e);sfx('laser',1);eyes.forEach(([x,y])=>beam(x,y,tx,ty));
+   if(result=='ok'){msg('PARRY!');burst(tx,ty,['★','✦','!'],16,90,'#ffa000');sfx('s_capture');await wait(120);eyes.forEach(([x,y])=>beam(tx,ty,x,y));anim(box,[{translate:'-14px',filter:'brightness(3)'},{translate:'14px'},{translate:'0',filter:'none'}],300)}
+   else{msg(result=='early'?'too early!':'too slow!');anim(e,[{opacity:1},{filter:'blur(6px)',opacity:0,scale:1.6}],{duration:200,fill:'forwards'}).onfinish=()=>e.remove();delete pieces[i];B=B.slice(0,i)+'.'+B.slice(i+1)}
+   await wait(450)}
+  return bd.isConnected}
+ async function reply(){thinking=true;msg(name+' is thinking...');await wait(450+rnd(400));if(!bd.isConnected)return;let M=legal(B,false);
+  if(lv==3&&(!M.length||score(B)<0||inCheck(B,false))){if(!canParry())return zap();
+   if(!await assault(M.length?1:3))return;
+   const kill=moves(B,false).find(m=>B[m[1]]=='K');if(kill){doMove(kill);return end(false,'checkmate. you lose')}
+   M=legal(B,false)}
   if(!M.length)return inCheck(B,false)?end(true,'CHECKMATE! you win'):end(false,'stalemate. nobody wins');
   doMove(best(B,lv));thinking=false;
   if(!legal(B,true).length)return end(false,inCheck(B,true)?'checkmate. you lose':'stalemate. nobody wins');msg(inCheck(B,true)?'check!':'your turn')}
