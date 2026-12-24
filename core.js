@@ -12,7 +12,7 @@ const D=()=>S.dudes[S.cur];
 /* ---- audio ---- */
 const cache={};let music=null,musicName='',unlocked=false;
 function sfx(n,vol=1,max){try{const a=(cache[n]=cache[n]||new Audio(n.startsWith('data:')?n:'a/'+n+'.mp3')).cloneNode();a.volume=clamp(vol*S.vs,0,1);a.play().catch(()=>{});if(max)setTimeout(()=>a.pause(),max);return a}catch(e){return{pause(){}}}}
-function playMusic(n){if(n=='m_home'&&D()&&D().asleep)n='m_sleep';if(n===musicName&&music)return;music&&music.pause();musicName=n;music=null;if(!n)return;music=new Audio('a/'+n+'.mp3');music.loop=true;music.volume=S.vm*.6;if(unlocked)music.play().catch(()=>{})}
+function playMusic(n){if(n=='m_home'&&D()&&D().asleep)n='m_sleep';else if(R.xmas&&(n=='m_home'||n=='m_menu'))n='x'+n.slice(1);if(n===musicName&&music)return;music&&music.pause();musicName=n;music=null;if(!n)return;music=new Audio('a/'+n+'.mp3');music.loop=true;music.volume=S.vm*.6;if(unlocked)music.play().catch(()=>{})}
 addEventListener('pointerdown',()=>{if(!unlocked){unlocked=true;music&&music.play().catch(()=>{})}},true);
 addEventListener('click',e=>{if(e.target.closest('button,.nav>div,header span'))sfx('s_click')},true);
 document.addEventListener('visibilitychange',()=>{if(music)document.hidden?music.pause():unlocked&&music.play().catch(()=>{})});
@@ -37,7 +37,8 @@ const faceSrc=(n,m)=>DB.dudes[n]?I(n):I((n=='john'?'j_':n=='bob'?'b_':'f_')+m);
 function faceBox(n){if(n=='john')return[455,215,300,320];const[a,b,c,d]=HEAD[n],w=(c-a)*.72,h=(d-b)*.72;return[(a+c-w)/2,(b+d-h)/2,w,h]}
 function dudeHTML(n,mood='normal',acc=''){if(acc&&!getItem(acc).name)acc='';const pc=v=>v/10.8+'%',hb=HEAD[n]||HEAD.john,top=hb[1],cx=n=='john'||!HEAD[n]?540:(hb[0]+hb[2])/2,wh=DB.items[acc]&&DB.items[acc].where;
  const face=()=>{if(!HEAD[n])return'';const[x,y,w,h]=faceBox(n);return`<img class="face" src="${faceSrc(n,mood)}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)}">`};
- const A=wh?`<img src="${I(acc)}" style="left:${wh.x}%;top:${wh.y}%;width:${wh.w}%">`:acc&&acc!='wings'?`<img src="${I(acc)}" style="left:${pc(cx-200)};top:${pc(top-(acc=='mustache'?90:180))};width:${pc(400)};height:${pc(240)};object-position:bottom">`:'';
+ const X={x_scarf:w=>[cx-w*.42,hb[3]-w*.14,w*.84],x_beanie:w=>[cx-w*.55,top-w*.4,w*1.1]}[acc];
+ const A=X?(([l,t,z])=>`<img src="${I(acc)}" style="left:${pc(l)};top:${pc(t)};width:${pc(z)}">`)(X(hb[2]-hb[0])):acc=='x_mitten'?[-1,1].map(k=>`<img src="${I(acc)}" style="left:${pc(cx+k*200-70)};top:${pc(hb[3]+(1080-hb[3])*.28)};width:${pc(140)};transform:scaleX(${k})">`).join(''):wh?`<img src="${I(acc)}" style="left:${wh.x}%;top:${wh.y}%;width:${wh.w}%">`:acc&&acc!='wings'?`<img src="${I(acc)}" style="left:${pc(cx-200)};top:${pc(top-(acc=='mustache'?90:180))};width:${pc(400)};height:${pc(240)};object-position:bottom">`:'';
  const W=acc=='wings'&&!wh?`<img src="${I('wings')}" style="left:2%;top:50%;width:40%"><img src="${I('wings')}" style="right:2%;top:50%;width:40%;transform:scaleX(-1)">`:'';
  return `<div class="dude">${W}<img src="${I(n)}" style="left:0;top:0;width:100%">${face()}${A}</div>`}
 
@@ -52,7 +53,7 @@ function login(msg){playMusic('m_menu');let show=false,mode=Object.keys(DB.accou
  $('#ok',s).onclick=async()=>{const b=$('#ok');if(b.disabled)return;b.disabled=true;$('#er').textContent='...';const e=await(mode=='login'?logon:signup)($('#u').value.trim(),$('#p').value);b.disabled=false;$('#er').textContent='';if(e){$('#er').textContent=e;return anim($('#er'),[{translate:'-10px'},{translate:'10px'},{translate:0}],250)}go(menu)}}
 function menu(){playMusic('m_menu');const s=screen(`<img class="bg" src="${I(isPC()?'menu_pc':'menu')}"><img id="title" src="${I('title')}">
 <div id="mbtns" class="col"><button id="pl" class="pop">PLAY <img src="${I('i_play')}" style="height:.9em;vertical-align:-.1em"></button><button id="se" class="pop" style="animation-delay:.1s">SETTINGS <img src="${I('i_settings')}" style="height:1em;vertical-align:-.15em"></button><button id="ul" class="pop" style="animation-delay:.2s">Useless button</button></div>`);
- $('#pl',s).onclick=()=>go(S.dudes.length?home:intro);$('#se',s).onclick=()=>settings();
+ $('#pl',s).onclick=()=>{const on=()=>go(S.dudes.length?home:intro);R.xmas&&!S.xseen?xNotice(on):on()};$('#se',s).onclick=()=>settings();
  $('#ul',s).onclick=()=>anim($('#ul'),[{rotate:'0deg'},{rotate:'360deg'}],500)}
 
 /* ---- intro ---- */
@@ -93,7 +94,7 @@ addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.code||e.re
 function doingNow(){if(document.hidden)return'app closed';const t=$('.panel>header span');
  if($('.adm'))return'in the admin panel';if(dying||$('.ohno')||$('#ghost'))return'watching their moviedude die';if($('#gw'))return'opening a gift';
  if($('.win'))return'shopping';
- if(t){const n=t.textContent;return n.startsWith('vs ')?'playing chess '+n:n=='cup shuffle'?'playing cup shuffle (level '+S.cup+')':n=='chess'?'picking a chess bot':n=='games'?'picking a game':'looking at '+n}
+ if(t){const n=t.textContent;return n=='snowgift catcher'?'playing snowgift catcher':n.startsWith('vs ')?'playing chess '+n:n=='cup shuffle'?'playing cup shuffle (level '+S.cup+')':n=='chess'?'picking a chess bot':n=='games'?'picking a game':'looking at '+n}
  if($('.bagrow'))return'looking in their bag';if($('.nav'))return D()&&D().asleep?'their moviedude is sleeping':'nothing';
  if($('#mbtns'))return'in the menu';return'meeting the guy'}
 function doingText(a,s,n){if(n==S.user)return'now: in the admin panel';return Date.now()-a.last<100000&&s.doing&&s.doing!='app closed'?'now: '+String(s.doing).replace(/[<>&]/g,''):'offline'}

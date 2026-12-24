@@ -132,3 +132,25 @@ body.pc .tbar i,body.pc .tool i,body.pc .shelf>div{cursor:url(a/cur_arrow.png) 2
 
 .challenge{position:absolute;left:50%;translate:-50% 0;bottom:14%;z-index:125;max-width:92%;width:max-content;color:#f00;font-size:1.1em}
 .duel [data-atk]{font-size:1.6em;color:#f00;width:80%}.duel [data-atk]:disabled{opacity:.4}
+
+.flake{position:absolute;top:-3%;border-radius:50%;background:#fff;box-shadow:0 0 3px #8ab;pointer-events:none;z-index:4;animation:fall linear infinite}
+@keyframes fall{to{top:103%;translate:30px 0}}
+.cookies{position:absolute;right:4%;top:calc(17% + env(safe-area-inset-top));display:flex;align-items:center;gap:.3em;z-index:5}.cookies img{width:1.5em}
+.night .cookies{color:#fff;z-index:9}
+#actor.iced{filter:sepia(1) saturate(5) hue-rotate(160deg) brightness(1.1)}#actor.iced .breath{animation:shiver .25s linear infinite}
+@keyframes shiver{25%{translate:-3px 0}75%{translate:3px 0}}
+#robo{width:16%;max-width:130px;z-index:6;translate:-10% -20%;transition:left 5.5s linear,top 5.5s linear}
+.win.fest .tbar{background:linear-gradient(90deg,#8b0000,#e33)}
+.walter{width:100%;max-height:100%;object-fit:contain}
+.xbot img{height:2.6em;vertical-align:middle}
+.catch{position:relative;width:100%;height:100%;min-height:55vh;overflow:hidden;border:4px solid #000;touch-action:none}
+.catch .me{position:absolute;bottom:4%;width:34%;max-width:200px;translate:-50% 0;pointer-events:auto;touch-action:none;cursor:grab;z-index:3;background:#fffc;border-radius:50%}
+.catch .me.iced{filter:sepia(1) saturate(5) hue-rotate(160deg)}
+.catch .drop{position:absolute;width:14%;max-width:80px;translate:-50% -50%;z-index:2}
+.catch .man{position:absolute;width:24%;max-width:130px;z-index:4}
+.catch .danger.small{position:absolute;width:13%;max-width:70px;font-size:.5em;z-index:4;pointer-events:none}
+.catch .chud{position:absolute;left:0;right:0;top:0;padding:.3em;text-align:center;background:#fffd;z-index:5;min-height:1.8em}.chud img{height:1em;vertical-align:-.1em}
+.catch .go{position:absolute;left:50%;top:40%;translate:-50% 0;z-index:6;width:max-content}
+.santaping{position:absolute;right:2%;top:30%;z-index:125;font-size:.8em;opacity:.85}
+.santa{z-index:165}
+.xprop b{position:absolute;right:-.3em;top:-.3em;background:#fff;border:2px solid #000;border-radius:50%;width:1.5em;text-align:center}

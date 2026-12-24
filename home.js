@@ -5,7 +5,7 @@ const ITEMS=[
 ['weights','Weights',80,'other'],['pencil','Pencil',10,'other'],['trampoline','Trampoline',150,'other'],['guitar','Guitar',110,'other'],['tv','TV',180,'other'],['skateboard','Skateboard',120,'other'],['duck','Rubber duck',15,'other'],['banana','Banana peel',10,'other'],['gun','Toy gun',66,'other'],['gift','Gift',2000,'other']];
 const LIKE={john:['weights'],fred:['pencil'],ron:['trampoline'],theron:['guitar']},HATE={john:['banana'],fred:['tv'],ron:['skateboard'],theron:['pencil','skateboard','duck']};
 const allItems=()=>[...ITEMS.map(a=>a[0]),...Object.keys(DB.items).filter(k=>DB.items[k].custom)].map(getItem).filter(i=>!i.deleted);
-function getItem(id){const b=ITEMS.find(a=>a[0]==id)||[],o=DB.items[id]||{};return Object.assign({id,name:b[1],price:b[2],type:b[3],food:b[4],custom:!b[0]},o)}
+function getItem(id){const b=ITEMS.find(a=>a[0]==id)||[],o=DB.items[id]||{};return Object.assign({id,name:b[1],price:b[2],type:b[3],food:b[4],custom:!b[0]},XI[id],o)}
 const likes=(d,i)=>i.likes?i.likes.includes(d):(LIKE[d]||[]).includes(i.id),hates=(d,i)=>i.hates?i.hates.includes(d):(HATE[d]||[]).includes(i.id);
 const rowsOf=t=>t.split('\n').filter(x=>x.trim());
 let busy=false,pos=50,song=null,lastSong=0,useT=[];
@@ -14,20 +14,22 @@ function stopSong(){if(song){song.pause();song=null;if(music&&unlocked)music.pla
 /* below half energy, hunger and happiness drain twice as fast */
 function decay(){const now=Date.now();S.dudes.forEach(d=>{const h=(now-(d.ts||now))/36e5;let e=d.energy??100,tired=0;
  if(!R.on.energy){e=100;d.asleep=false}else if(d.energy==null){}else if(d.asleep)e=Math.min(100,e+h*60*100/R.sleepMin);else{tired=Math.max(0,h-Math.max(0,e-50)*R.awakeH/100);e=Math.max(0,e-h*100/R.awakeH)}
- d.energy=e;const w=h+tired;if(R.on.hunger)d.food=Math.max(0,d.food-w*100/R.hungerH);d.happy=Math.max(0,d.happy-w*100/R.sadH);d.ts=now})}
+ d.energy=e;const w=h+tired;
+ if(!R.xmas||d.warmth==null)d.warmth=100;else{d.warmth=Math.max(0,d.warmth-h*100/R.coldH*(getItem(d.acc).cozy?.5:1));if(d.warmth<=0)d.asleep=false}
+ const fed=h?Math.min(1,Math.max(0,(now-(d.nohunger||0))/36e5)/h):1;if(R.on.hunger)d.food=Math.max(0,d.food-w*fed*100/R.hungerH);d.happy=Math.max(0,d.happy-w*100/R.sadH);d.ts=now})}
 let lastTired=0;
 function tired(){const d=D();if(!d||d.asleep||!R.on.energy||d.energy>20||Date.now()-lastTired<45000)return;lastTired=Date.now();toast(esc(dudeName(d.n))+pick([' needs sleep',' is tired']),3000)}
 function lights(){const d=D(),s=$('#walker')&&$('#walker').parentNode;if(!d||!s)return;s.classList.toggle('night',!!d.asleep);playMusic('m_home');face('normal')}
-function pullCord(){const d=D();if(!d||dying)return;decay();d.asleep=!d.asleep;sfx('s_click');anim($('#cord'),[{translate:'0 0'},{translate:'0 34px'},{translate:'0 -8px'},{translate:'0 0'}],450);
+function pullCord(){const d=D();if(!d||dying)return;decay();if(cold(d))return toast('frozen solid. warm him up');d.asleep=!d.asleep;sfx('s_click');anim($('#cord'),[{translate:'0 0'},{translate:'0 34px'},{translate:'0 -8px'},{translate:'0 0'}],450);
  useT.forEach(clearTimeout);useT=[];stopSong();$$('#walker [data-prop]').forEach(e=>e.remove());const a=$('#actor');a.getAnimations().forEach(z=>z.cancel());a.style.filter='';busy=false;
  if(d.asleep)sfx('s_snore',.6,4000);lights();hud()}
 
 const NAV=[['i_settings','settings',()=>settings()],['i_home','home',()=>{closePanel();playMusic('m_home')}],['i_shop','shop',()=>shop('food')],['i_bag','bag',()=>$('.bagrow')?closePanel():bag()],['i_games','games',()=>games()]];
 function home(){if(!S.dudes.length)return intro();busy=false;pos=50;useT=[];decay();playMusic('m_home');const d=D();
- const s=screen(`<img class="bg" src="${I(isPC()?'room_pc':'room')}">
-<div class="hud"><div style="font-size:1.3em">${esc(dudeName(d.n))}</div><div id="lv"></div><div class="barline"><i id="b1" style="background:#ffa000;width:0"></i></div><div class="barline"><i id="b2" style="background:#00c3ff;width:0"></i></div><div class="barline" id="ebar"><i id="b3" style="background:#9b5cff;width:0"></i></div></div>
+ const s=screen(`<img class="bg${R.xmas?' xroom':''}" src="${R.xmas?(isPC()?'a/x_room_pc.jpg':'a/x_room.jpg'):I(isPC()?'room_pc':'room')}">
+<div class="hud"><div style="font-size:1.3em">${esc(dudeName(d.n))}</div><div id="lv"></div><div class="barline"><i id="b1" style="background:#ffa000;width:0"></i></div><div class="barline"><i id="b2" style="background:#00c3ff;width:0"></i></div><div class="barline" id="ebar"><i id="b3" style="background:#9b5cff;width:0"></i></div><div class="barline" id="wbar"><i id="b4" style="background:#27d3a2;width:0"></i></div></div>
 <div class="dim"></div><div id="cord" class="tap"><i></i><img src="${I('knob')}"></div>
-<div class="coins"><img src="${I('coin')}"><span id="co"></span></div>
+<div class="coins"><img src="${I('coin')}"><span id="co"></span></div>${R.xmas?`<div class="cookies"><img src="${I('x_cookie')}"><span id="ck"></span></div>`:''}
 <button class="abs" id="daily" style="right:3%;top:calc(11% + env(safe-area-inset-top));font-size:.85em;z-index:5">daily</button>
 ${S.dudes.length>1?`<img id="prev" class="abs tap" src="${I('arrow')}" style="left:${isPC()?'150px':'2%'};top:55%;width:2em;scale:-1 1;z-index:8"><img id="next" class="abs tap" src="${I('arrow')}" style="right:2%;top:55%;width:2em;z-index:8">`:''}
 <div id="pp"></div><div id="walker" style="left:50%"><div id="actor"><div class="breath">${dudeHTML(d.n,'normal',d.acc)}</div></div></div>
@@ -42,17 +44,19 @@ ${S.dudes.length>1?`<img id="prev" class="abs tap" src="${I('arrow')}" style="le
  a.onpointermove=e=>{if(lx!=null){dist+=Math.abs(e.clientX-lx);lx=e.clientX;if(dist>150){dist=0;rub()}}};
  anim(a,[{transform:'translateY(-60vh) scale(.8,1.2)'},{transform:'scale(1.25,.75)',offset:.6},{transform:'translateY(-30px) scale(.95,1.05)',offset:.8},{transform:'none'}],{duration:800,easing:'ease-in'});
  if(!R.on.energy)$('#cord').style.display=$('#ebar').style.display='none';$('#cord').onclick=pullCord;
- poops();hud();lights();
+ if(!R.xmas)$('#wbar').style.display='none';
+ poops();hud();lights();xHome(s);
  every(()=>{decay();hud();tired();if(D().food<=0)die(dudeName(D().n)+' got too hungry')},3000);
  every(idle,2600);every(blink,3400);
  every(()=>{if(R.on.poop&&S.poop.length<R.poopMax)addPoop()},Math.max(5,R.poopMin*60)*1000);
  if(d.doom)die(dudeName(d.n)+' was smited by the admin');else if(d.food<=0)die(dudeName(d.n)+' got too hungry')}
-const face=m=>{if(D()&&D().asleep)m='sleep';const f=$('#actor .face');if(f)f.src=faceSrc(D().n,m)};
+const face=m=>{if(D()&&D().asleep)m='sleep';else if(cold(D()))m='sad';const f=$('#actor .face');if(f)f.src=faceSrc(D().n,m)};
 function redraw(){const b=$('#actor .breath');if(b)b.innerHTML=dudeHTML(D().n,'normal',D().acc)}
 function blink(){if(!busy){face('sleep');later(()=>!busy&&face('normal'),130)}}
 function walkTo(x,ms,hops=true){const w=$('#walker');if(!w)return;anim(w,[{left:pos+'%'},{left:x+'%'}],{duration:ms,fill:'forwards',easing:'ease-in-out'});pos=x;if(hops){const n=Math.max(1,Math.round(ms/300));anim($('#actor'),[{transform:'none'},{transform:'translateY(-26px) rotate(5deg) scale(.95,1.06)'},{transform:'scale(1.08,.92)'},{transform:'translateY(-26px) rotate(-5deg) scale(.95,1.06)'},{transform:'none'}],{duration:ms/n*2,iterations:n/2})}}
 const range=()=>isPC()?[30,72]:[30,70];
 function idle(){if(busy||$('.panel')||$('.bagrow'))return;const d=D(),r=Math.random();
+ if(cold(d)){if(r<.35)toast(esc(dudeName(d.n))+' is frozen. warm food!');return}
  if(d.asleep){const[x,y]=mid($('#actor'));return burst(x+40,y-60,['z','Z'],2,60,'#fff')}
  if(d.food<25){if(r<.5){mood('sad',1600);toast(pick(['i am so hungry','food. please.','my tummy made a noise']))}return}
  if(r<.4){const[a,b]=range();walkTo(a+rnd(b-a),900+rnd(900))}
@@ -60,9 +64,10 @@ function idle(){if(busy||$('.panel')||$('.bagrow'))return;const d=D(),r=Math.ran
  else if(r<.6){busy=true;face('sleep');const snd=sfx('s_snore',.6,4000);const z=every(()=>{const f=$('#actor');if(!f||!busy)return clearInterval(z);const[x,y]=mid(f);burst(x+40,y-60,['z','Z'],1,50,'#000')},600);later(()=>{busy=false;snd.pause();clearInterval(z);face('normal')},4200)}
  else if(r<.68)toast(esc(pick(rowsOf(R.lines.idle))),1500)}
 function mood(m,ms){busy=true;face(m);later(()=>{busy=false;face('normal')},ms)}
-function hud(){const d=D();if(!$('#co')||!d)return;$('#b1').style.width=d.food+'%';$('#b2').style.width=d.happy+'%';$('#b3').style.width=(d.energy??100)+'%';$('#co').textContent=S.coins;$('#lv').textContent='level '+(1+Math.floor(d.xp/20));save()}
+function hud(){const d=D();if(!$('#co')||!d)return;$('#b1').style.width=d.food+'%';$('#b2').style.width=d.happy+'%';$('#b3').style.width=(d.energy??100)+'%';$('#b4').style.width=(d.warmth??100)+'%';if($('#ck'))$('#ck').textContent=S.cookies;
+ const ice=cold(d),a=$('#actor');if(a.classList.contains('iced')!=ice){a.classList.toggle('iced',ice);if(ice){a.getAnimations().forEach(z=>z.cancel());toast(esc(dudeName(d.n))+' froze!')}face('normal')}$('#co').textContent=S.coins;$('#lv').textContent='level '+(1+Math.floor(d.xp/20));save()}
 let lastRub=0;
-function rub(){if(D().asleep||Date.now()-lastRub<650)return;lastRub=Date.now();const d=D(),a=$('#actor'),r=a.getBoundingClientRect(),h=el(`<img class="fx" src="${I('pat')}" style="left:${r.left+r.width*.3}px;top:${r.top+r.height*.05}px;width:${r.width*.4}px">`);APP.append(h);
+function rub(){if(D().asleep||cold(D())||Date.now()-lastRub<650)return;lastRub=Date.now();const d=D(),a=$('#actor'),r=a.getBoundingClientRect(),h=el(`<img class="fx" src="${I('pat')}" style="left:${r.left+r.width*.3}px;top:${r.top+r.height*.05}px;width:${r.width*.4}px">`);APP.append(h);
  anim(h,[{transform:'translate(-30px,-20px)'},{transform:'translate(30px,10px)'},{transform:'translate(-25px,5px)'},{transform:'translate(20px,15px)',opacity:0}],600).onfinish=()=>h.remove();
  anim(a,[{transform:'none'},{transform:'scale(1.08,.9)'},{transform:'none'}],{duration:300,iterations:2});
  burst(r.left+r.width/2,r.top+r.height*.2,['♥'],3,80,'#f33');sfx('s_happy',.7);d.happy=Math.min(100,d.happy+4);d.xp++;if(S.rubs<R.rubCap){S.rubs++;S.coins+=earn(R.rub);flyCoins(a,earn(R.rub))}hud();mood('happy',800)}
@@ -76,7 +81,7 @@ function poops(fresh=-1){const p=$('#pp');if(!p)return;p.innerHTML='';S.poop.for
 
 let dying=false;
 function die(why){if(dying)return;dying=true;decay();const d=D(),name=d?d.n:'';S.grave=d?Object.assign({},d,{doom:false}):null;S.dudes.splice(S.cur,1);S.cur=0;
- if(!S.dudes.length){const k=S;S=Object.assign(fresh(),{user:k.user,vm:k.vm,vs:k.vs,seen:k.seen,grave:k.grave})}
+ if(!S.dudes.length){const k=S;S=Object.assign(fresh(),{user:k.user,vm:k.vm,vs:k.vs,seen:k.seen,grave:k.grave,tree:k.tree,gifts:k.gifts,santaSeen:k.santaSeen,xseen:k.xseen,robot:k.robot,cookies:k.cookies})}
  closePanel(true);screen('');playMusic('');
  const veil=el('<div class="ohno">oh no!</div>');APP.append(veil);let done=false;const boom=()=>{if(done)return;done=true;veil.remove();dying=false;scene()};
  const a=sfx('s_ohno');a.onended=boom;setTimeout(boom,12300);
@@ -110,6 +115,9 @@ function fillBag(){const row=$('.bagrow');if(!row)return;const x=row.scrollLeft,
 function prop(id,css,frames,opt,ms){const w=$('#walker'),e=el(`<img class="abs pop" src="${I(id)}" style="${css}">`);w.append(e);e.dataset.prop=1;if(frames)anim(e,frames,opt);soon(()=>e.remove(),ms);return e}
 function use(id){const d=D(),a=$('#actor'),it=getItem(id);if(!a||!d||!(S.bag[id]>0))return;
  if(d.asleep)return toast('shhh. '+esc(dudeName(d.n))+' is sleeping');
+ if(cold(d)&&!it.warm)return toast('frozen. only warm food works');
+ if(it.warm){d.warmth=Math.min(100,(d.warmth??100)+it.warm);hud()}
+ if(id=='x_hpass'){S.bag[id]--;d.nohunger=Date.now()+864e5;save();fillBag();return toast('no hunger for a whole day!')}
  useT.forEach(clearTimeout);useT=[];stopSong();$$('#walker [data-prop]').forEach(e=>e.remove());a.getAnimations().forEach(z=>z.cancel());a.style.filter='';face('normal');
  busy=true;const done=ms=>soon(()=>{busy=false;face('normal')},ms);const[x,y]=mid(a);(it.sounds||[]).length&&sfx(pick(it.sounds),1,15000);
  if(id=='gun'){S.bag.gun--;sfx('s_gun');const f=el('<div class="fx" style="inset:0;background:#fff;display:flex;align-items:center;justify-content:center;font-size:5em;z-index:140">BANG!</div>');APP.append(f);anim(f,[{scale:.2,opacity:0},{scale:1.2,opacity:1,offset:.2},{scale:1,opacity:1}],{duration:1300,fill:'forwards'}).onfinish=()=>{f.remove();const t=`${S.user} just killed their own moviedude! A horrible person they are!!!`;broadcast(t);S.seen=DB.msg.id;die(t)};save();return fillBag()}
@@ -138,6 +146,7 @@ function use(id){const d=D(),a=$('#actor'),it=getItem(id);if(!a||!d||!(S.bag[id]
  if(id=='tv'){prop('tv','left:-18%;top:52%;width:44%',null,null,3500);loop([{rotate:'0deg'},{rotate:'-8deg'},{rotate:'-8deg'},{rotate:'0deg'}],1700,2);return done(3500)}
  if(id=='banana'){prop('banana','left:30%;top:78%;width:36%',[{translate:0},{translate:'150% 0',rotate:'200deg'}],{duration:500,delay:500,fill:'forwards'},1800);soon(()=>anim(a,[{transform:'none'},{transform:'translateY(-30%) rotate(-100deg)'},{transform:'translateY(5%) rotate(-90deg)',offset:.5},{transform:'translateY(5%) rotate(-90deg)',offset:.8},{transform:'none'}],1600),400);return done(2200)}
  if(id=='duck'){prop('duck','left:62%;top:60%;width:34%',[{translate:'0 0'},{scale:'1.3 .6'},{translate:'0 -40%'},{translate:'0 0'}],{duration:500,iterations:4},2200);loop([{transform:'none'},{transform:'translateY(-30px)'},{transform:'none'}],500,4);return done(2200)}
+ if(id.startsWith('x_'))prop(id,'left:58%;top:48%;width:40%',[{rotate:'-8deg'},{rotate:'8deg'},{rotate:'-8deg'}],{duration:600,iterations:4},2400);
  done(1500)}
 
 /* behaviour chosen in the admin panel */
@@ -168,4 +177,4 @@ ${S.user?'<button id="lo">log out</button>':''}${me()&&me().admin?'<button id="a
 
 let wasPC;
 function start(){wasPC=isPC();document.body.classList.toggle('pc',wasPC);let n;try{n=localStorage.ramd_me}catch(e){}const a=DB.accounts[n];if(a&&!a.banned){enter(n);menu()}else login(a?'you are BANNED':'')}
-addEventListener('resize',()=>{const p=isPC();if(p==wasPC)return;wasPC=p;document.body.classList.toggle('pc',p);const b=$('.bg');if(b)b.src=I(b.src.includes('menu')?(p?'menu_pc':'menu'):(p?'room_pc':'room'))});
+addEventListener('resize',()=>{const p=isPC();if(p==wasPC)return;wasPC=p;document.body.classList.toggle('pc',p);const b=$('.bg');if(b&&b.classList.contains('xroom')){b.src=p?'a/x_room_pc.jpg':'a/x_room.jpg';return xProps()}if(b)b.src=I(b.src.includes('menu')?(p?'menu_pc':'menu'):(p?'room_pc':'room'))});

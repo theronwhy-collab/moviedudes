@@ -1,6 +1,8 @@
 /* minigames: cup shuffle and chess */
 function games(){if(!$('#actor'))return;playMusic('m_games');const p=panel('games',`<div class="col"><button class="pop" id="g1" style="width:85%;font-size:1.3em">cup shuffle</button><img src="${I('cup')}" style="height:5em"><button class="pop" id="g2" style="width:85%;font-size:1.3em;animation-delay:.1s">chess</button><img src="${I('wn')}" style="height:5em"></div>`);
- $('#g1',p).onclick=cups;$('#g2',p).onclick=chess}
+ $('#g1',p).onclick=cups;$('#g2',p).onclick=chess;
+ if(!R.xmas)return;const c=$('.col',p);c.prepend(el('<button class="pop xbtn" style="width:85%">christmas chess</button>'),el('<button class="pop xbtn" style="width:85%">snowgift catcher</button>'));const[a,b]=$$('.xbtn',c);a.onclick=xchess;b.onclick=catcher}
+function xchess(){const p=panel('christmas chess',`<div class="col">${[4,5,6,7].map(l=>`<button class="wide xbot" data-l="${l}"><img src="${I(LV[l][2])}"> ${LV[l][1]}<br><small>${LV[l][0]} - ${R.xpay[l-4]} cookies</small></button>`).join('')}</div>`);$$('[data-l]',p).forEach(b=>b.onclick=()=>match(+b.dataset.l))}
 
 /* ---- cups ---- */
 function cups(){if(!R.on.cups)return toast('cup shuffle is closed');const p=panel('cup shuffle',`<div class="col"><div id="cl"></div><div id="ar" style="position:relative;width:100%;height:min(46vh,100vw)"></div><button id="st">start</button></div>`);
@@ -44,10 +46,10 @@ function search(B,depth,white,a,b){if(!B.includes('k'))return-999;if(!B.includes
  if(!white){let v=-1e9;for(const m of ms){v=Math.max(v,search(mk(B,m),depth-1,true,a,b));a=Math.max(a,v);if(a>=b)break}return v}
  let v=1e9;for(const m of ms){v=Math.min(v,search(mk(B,m),depth-1,false,a,b));b=Math.min(b,v);if(a>=b)break}return v}
 function best(B,lv){const M=legal(B,false);if(!M.length)return null;/* Evil Levy is bad at chess. the laser is all he has */
- if(Math.random()*100<(lv==3?R.levyRandom:R.random[lv]))return pick(M);const depth=lv==3?R.levyDepth:R.depth[lv];
+ if(Math.random()*100<(lv>3?R.xrandom[lv-4]:lv==3?R.levyRandom:R.random[lv]))return pick(M);const depth=lv>3?R.xdepth[lv-4]:lv==3?R.levyDepth:R.depth[lv];
  let bs=-1e9,bm=[];for(const m of M){const v=search(mk(B,m),depth,true,-1e9,1e9)+Math.random()*.05;if(v>bs){bs=v;bm=m}}return bm}
 
-const LV=[['Easy','Chess Larpee','larp'],['Medium','Grandmaster','gm'],['Hard','Bobby Fischer','fischer'],['Impossible','Evil Levy','levy']];
+const LV=[['Easy','Chess Larpee','larp'],['Medium','Grandmaster','gm'],['Hard','Bobby Fischer','fischer'],['Impossible','Evil Levy','levy'],['Easy','Elf','x_elf'],['Medium','Snowman','x_snowman'],['Hard','Reindeer','x_reindeer'],['Impossible','Krampus','x_krampus']];
 const prize=l=>l==3&&R.pay[3]>=999999?'infinite':earn(R.pay[l]);
 function chess(){if(!R.on.chess)return toast('chess is closed');let lv=0,maxed=0;const p=panel('chess',`<div class="col" style="gap:.3em"><div class="levy"><img id="op" src="${I('larp')}"><i class="eye" style="left:39%"></i><i class="eye" style="left:55%"></i></div><div id="nm" style="text-align:center"></div>
 <div class="track"><div class="line"></div><img id="kn" src="${I('knob')}" style="left:0"></div><button id="go">play</button></div>`);
@@ -70,7 +72,7 @@ function match(lv){let B=START,sel=-1,over=false,thinking=false;const[,name]=LV[
  const paint=()=>{const M=sel<0?[]:legal(B,true).filter(m=>m[0]==sel);sq.forEach((d,i)=>{d.style.boxShadow=i==sel?'inset 0 0 0 4px #ffa000':M.some(m=>m[1]==i)?'inset 0 0 0 4px #00c3ff':''})};
  function doMove([i,j]){const cap=pieces[j];if(cap){anim(cap,[{opacity:1},{opacity:0,scale:1.8,rotate:'200deg'}],{duration:350,fill:'forwards'}).onfinish=()=>cap.remove();sfx('s_capture')}else sfx('s_move');
   const e=pieces[i];delete pieces[i];pieces[j]=e;Object.assign(e.style,xy(j));const was=B[i];B=mk(B,[i,j]);if(B[j]!=was)e.src=I((isW(B[j])?'w':'b')+B[j].toLowerCase());anim(e,[{scale:1},{scale:1.3},{scale:1}],300)}
- function end(won,text){over=true;if(duel){duel.turn='over';share()}msg(text);$('#rs',p).textContent='play again';if(won){const v=earn(R.pay[lv]);S.coins+=v;sfx('s_chesswin');flyCoins(bd,12);burst(innerWidth/2,innerHeight/2,['★','✦'],40,220)}else sfx('s_lose');hud();save()}
+ function end(won,text){over=true;if(duel){duel.turn='over';share()}msg(text);$('#rs',p).textContent='play again';if(won){if(lv>3){S.cookies+=R.xpay[lv-4];toast('+'+R.xpay[lv-4]+' cookies!')}else{S.coins+=earn(R.pay[lv]);flyCoins(bd,12)}sfx('s_chesswin');burst(innerWidth/2,innerHeight/2,['★','✦'],40,220)}else sfx('s_lose');hud();save()}
  async function zap(){over=true;thinking=true;msg('NO.');await wait(350);const box=$('.levy',p);
   const targets=Object.keys(pieces).map(Number).filter(i=>isW(B[i])).sort(()=>Math.random()-.5);
   for(const i of targets){if(!bd.isConnected)return;const e=pieces[i],eyes=$$('.eye',box).map(mid),[tx,ty]=mid(e);sfx('laser',1);

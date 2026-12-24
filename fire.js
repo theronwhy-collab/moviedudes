@@ -5,7 +5,7 @@ const AUTH=firebase.auth(),FS=firebase.firestore();
 const col=c=>FS.collection(c);
 let synced={},known={},timer=null,stops=[],lastOwn=0,seenAdmin=0,myUid='';
 const mail=n=>'u'+[...new TextEncoder().encode(n.toLowerCase())].map(x=>x.toString(16).padStart(2,'0')).join('')+'@ramd.game';
-const stable=s=>JSON.stringify(s,(k,v)=>k=='food'||k=='happy'||k=='energy'||k=='ts'?undefined:v);
+const stable=s=>JSON.stringify(s,(k,v)=>k=='food'||k=='happy'||k=='energy'||k=='warmth'||k=='ts'?undefined:v);
 const oops=e=>{console.warn(e);toast(e.code=='permission-denied'?'the database said no. check the rules':'could not save. check your internet',3000)};
 const timed=(p,ms=15000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'slow'}),ms))]);
 const why=e=>({'slow':'the database is not answering. is Firestore created?','auth/email-already-in-use':'that name is taken','auth/invalid-credential':'wrong name or password','auth/invalid-login-credentials':'wrong name or password','auth/wrong-password':'wrong name or password','auth/user-not-found':'wrong name or password','auth/too-many-requests':'too many tries. wait a bit','auth/network-request-failed':'no internet','auth/operation-not-allowed':'turn on Email/Password in Firebase','auth/configuration-not-found':'turn on Email/Password in Firebase','permission-denied':'database rules are not set up yet','unavailable':'cannot reach the database'})[e.code]||('error: '+(e.code||e.message));
@@ -52,7 +52,7 @@ async function open_(user){const ref=col('users').doc(user.uid);const name0=new 
  DB.accounts={[u.name]:{uid:user.uid,admin:admin_,banned:false,last:Date.now(),save:S}};
  if(m.exists)news(m.data());if(g.exists)news({id:g.data().id,text:gunText(g.data().name)});
  lastOwn=0;flush();
- stops.push(ref.onSnapshot(s=>{if(s.exists&&duelCb&&s.data().duel)duelCb(s.data().duel);if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
+ stops.push(ref.onSnapshot(s=>{if(s.exists&&s.data().santa)santaArrive(s.data().santa);if(s.exists&&duelCb&&s.data().duel)duelCb(s.data().duel);if(s.metadata.hasPendingWrites||!s.exists)return;const x=s.data();if((x.adminAt||0)==seenAdmin)return;seenAdmin=x.adminAt;
   if(x.banned){logout();return go(()=>login('you are BANNED'))}
   clearTimeout(timer);timer=null;const keep={vm:S.vm,vs:S.vs,doing:S.doing};S=Object.assign(fresh(),JSON.parse(x.save),keep,{user:u.name});DB.accounts[u.name].save=S;synced.own=stable(S);
   if($('.nav')){$$('.fx',APP).forEach(e=>e.remove());go(S.dudes.length?home:menu)}},oops));
@@ -67,7 +67,7 @@ signup=async function(n,pw){if(!/^[A-Za-z0-9 _-]{1,20}$/.test(n))return'name: le
  try{await timed((async()=>{const c=await AUTH.createUserWithEmailAndPassword(mail(n),pw);
   await col('users').doc(c.user.uid).set({name:n,save:JSON.stringify(Object.assign(fresh(),{user:n})),last:Date.now(),banned:false,adminAt:0});await open_(c.user)})());return''}
  catch(e){if(e.code=='auth/email-already-in-use'){const x=await logon(n,pw);return x=='wrong name or password'?'that name is taken':x}return why(e)}};
-logout=function(){duelCb=null;fighters={};ctl=null;$$('.challenge,.duel').forEach(e=>e.remove());flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
+logout=function(){duelCb=null;fighters={};folks={};ctl=null;$$('.challenge,.duel,.santaping,.santa').forEach(e=>e.remove());flush().finally(()=>AUTH.signOut());stops.forEach(f=>f());stops=[];myUid='';DB.accounts={};DB.msg=null;S=fresh()};
 broadcast=function(t){const id=Date.now(),gun=t==gunText(S.user);DB.msg={id,text:t};(gun?col('news').doc('gun').set({id,name:S.user}):col('config').doc('msg').set({id,text:t})).catch(oops)};
 
 /* keep the player list's "doing now" lines live while it is on screen */
@@ -87,8 +87,13 @@ start=function(){wasPC=isPC();document.body.classList.toggle('pc',wasPC);screen(
 let duelCb=null,fighters={},ctl=null;
 window.DUEL={send(d){S.duel=d;flush()},listen(f){duelCb=f}};
 const live=f=>f&&f.d.turn!='over'&&Date.now()-f.last<100000;
-function levyWatch(q){fighters={};q.docs.forEach(x=>{if(x.id==myUid)return;const u=x.data(),d=JSON.parse(u.save).duel;if(d)fighters[x.id]={name:u.name,last:u.last,d}});ping();ctl&&ctl.draw()}
-function ping(){$$('.challenge').forEach(e=>e.remove());const uid=R.live&&!ctl&&Object.keys(fighters).find(k=>live(fighters[k]));if(!uid)return;
+function levyWatch(q){fighters={};folks={};q.docs.forEach(x=>{if(x.id==myUid)return;const u=x.data(),sv=JSON.parse(u.save),d=sv.duel;folks[x.id]={name:u.name,last:u.last,tree:sv.tree,doing:sv.doing||''};if(d)fighters[x.id]={name:u.name,last:u.last,d}});ping();ctl&&ctl.draw()}
+/* quietly tells the admin when someone with a tree is looking the other way */
+let folks={};const gifted={};
+santaSend=(uid,m)=>{gifted[uid]=Date.now();col('users').doc(uid).update({santa:m}).catch(oops);ping()};
+function santaPing(){$$('.santaping').forEach(e=>e.remove());const uid=R.xmas&&Object.keys(folks).find(k=>{const f=folks[k];return f.tree&&Date.now()-f.last<100000&&/shop|chess|cup|catcher|games|bag/.test(f.doing)&&!(Date.now()-gifted[k]<120000)});if(!uid)return;
+ const b=el(`<button class="santaping">gift ${esc(folks[uid].name)}</button>`);APP.append(b);b.onclick=()=>santaPick(uid,folks[uid].name)}
+function ping(){santaPing();$$('.challenge').forEach(e=>e.remove());const uid=R.live&&!ctl&&Object.keys(fighters).find(k=>live(fighters[k]));if(!uid)return;
  const b=el(`<button class="challenge">${esc(fighters[uid].name)} is fighting Levy. BE HIM</button>`);APP.append(b);b.onclick=()=>control(uid)}
 function control(uid){const f=fighters[uid];if(!f)return;const id=f.d.id,cmd={id,take:1,moveN:0,from:0,to:0,attackN:0};let sel=-1,sent='',cool=0,told=0,said='';
  const box=el(`<div class="adm duel"><header><b>you are Evil Levy</b><button data-x>leave</button></header><main><div class="col"><div data-m></div><div class="board"></div><button data-atk>ATTACK</button></div></main></div>`);APP.append(box);

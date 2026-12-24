@@ -1,6 +1,6 @@
 /* accounts, saves and admin settings. Stored on this device for now; this is the only file Firebase needs to replace. */
 const RULES={rub:1,rubCap:10,poopPay:[2,4,6],taps:[15,22,30],poopMin:1,poopMax:4,daily:10,hungerH:48,sadH:100,awakeH:12,sleepMin:5,mult:1,
- odds:{},parry:0,parryMs:600,live:0,levyDepth:0,levyRandom:85,pay:[5,10,20,999999],depth:[0,1,3,3],random:[75,0,0,0],cupPay:2,cupStart:3,cupMax:8,cupMs:480,
+ odds:{},xmas:1,coldH:8,xpay:[3,6,12,25],xdepth:[0,1,2,3],xrandom:[75,35,10,0],parry:0,parryMs:600,live:0,levyDepth:0,levyRandom:85,pay:[5,10,20,999999],depth:[0,1,3,3],random:[75,0,0,0],cupPay:2,cupStart:3,cupMax:8,cupMs:480,
  on:{shop:1,bag:1,games:1,cups:1,chess:1,daily:1,poop:1,hunger:1,energy:1},
  lines:{heya:'heya!',adopt:'Do you wanna unlawfully adopt a kid?',great:'Great! here you go',
   shop:'welcome to my shop! buy something or leave.',buy:'nice choice!\nthank you, come again.\nthat one is slightly used.',broke:'no coins, no stuff.\nyou are broke my friend.\ncome back richer.',idle:'hi\nare you watching me?\ni did nothing\ndraw me cooler\nseason 10 when?'}};
@@ -9,7 +9,7 @@ try{Object.assign(DB,JSON.parse(localStorage.ramd_db||'{}'))}catch(e){}
 const copy=o=>JSON.parse(JSON.stringify(o));
 const R=(()=>{const r=copy(RULES),s=DB.rules||{};for(const k in s)r[k]=(k=='on'||k=='lines'||k=='odds')?Object.assign(r[k],s[k]):s[k];return r})();
 const saveRules=()=>{DB.rules=copy(R);persist()};
-const fresh=()=>({user:'',coins:0,dudes:[],cur:0,bag:{},poop:[],daily:'',days:0,rubs:0,cup:1,vm:.5,vs:.8,seen:0,grave:null,kill:false});
+const fresh=()=>({user:'',coins:0,dudes:[],cur:0,bag:{},poop:[],daily:'',days:0,rubs:0,cup:1,cookies:0,tree:false,gifts:[],santaSeen:0,xseen:false,robot:false,vm:.5,vs:.8,seen:0,grave:null,kill:false});
 let S=fresh();
 function persist(){try{localStorage.ramd_db=JSON.stringify(DB);return true}catch(e){typeof toast=='function'&&toast('storage is full! remove some uploads',3000);return false}}
 function save(){const a=DB.accounts[S.user];if(a){a.save=S}persist()}

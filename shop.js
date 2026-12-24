@@ -32,27 +32,30 @@ function shop(tab='food'){if(!$('#actor'))return;const now=Date.now();
 <div class="tool"><i data-back>&#9664;</i><i data-next>&#9654;</i><i data-homepg>&#8962;</i><div class="addr"></div></div><div class="page"></div><div class="status"></div></section>`);
  STAGE.firstChild.append(w);const page=$('.page',w);let cur=null;
  $('[data-x]',w).onclick=()=>{closePanel();playMusic('m_home')};
- const coins=()=>$('.status',w).textContent=`Done.   You has ${S.coins} coins`;
+ const coins=()=>$('.status',w).textContent=tab=='fest'?`Done.   You has ${S.cookies} cookies`:`Done.   You has ${S.coins} coins`;
+ const tabs=R.xmas?[...TABS,['fest','festive']]:TABS;
  const talk=t=>{const b=$('.say',w);if(b)typeOut(b,t,{sound:'s_talk',frames:k=>{const f=$('.ss',w);if(f)f.src=I(k?'shop2':'shop1')}})};
- const keeper=()=>`<div class="keeper"><div class="bub"><img src="${I('bubble')}"><div class="say"></div></div><img class="ss" src="${I('shop1')}"></div>`;
- const stock=t=>allItems().filter(i=>i.type==t&&!i.hidden);
- function list(t,line){tab=t;cur=null;coins();$('.addr',w).textContent='http://www.shopshop.com/'+TABS.find(x=>x[0]==t)[1];
-  page.innerHTML=`<div class="tabs">${TABS.map(([k,n])=>`<button class="w95 ${k==t?'sel':''}" data-t="${k}">${n}</button>`).join('')}</div>
+ const keeper=()=>`<div class="keeper"><div class="bub"><img src="${I('bubble')}"><div class="say"></div></div>${tab=='fest'?`<img class="walter" src="${I('x_walter')}">`:`<img class="ss" src="${I('shop1')}">`}</div>`;
+ const mood=()=>{w.classList.toggle('fest',tab=='fest');playMusic(tab=='fest'?'x_shop':'m_shop')};
+ const stock=t=>allItems().filter(i=>tabOf(i)==t&&!i.hidden&&(R.xmas||!i.x));
+ function list(t,line){tab=t;cur=null;mood();coins();$('.addr',w).textContent='http://www.shopshop.com/'+tabs.find(x=>x[0]==t)[1];
+  page.innerHTML=`<div class="tabs">${tabs.map(([k,n])=>`<button class="w95 ${k==t?'sel':''}" data-t="${k}">${n}</button>`).join('')}</div>
 <div class="shelf">${stock(t).map(i=>`<div data-i="${i.id}"><img src="${I(i.id)}">${esc(i.name)}<br>${i.price}</div>`).join('')}</div><div class="foot">${keeper()}</div>`;
-  $$('[data-t]',page).forEach(b=>b.onclick=()=>list(b.dataset.t,line));$$('[data-i]',page).forEach(c=>c.onclick=()=>item(c.dataset.i));talk(line||R.lines.shop)}
- function item(id,dir=0){const i=getItem(id);cur=id;coins();$('.addr',w).textContent='http://www.shopshop.com/buy/'+i.name.toLowerCase().replace(/ /g,'_');
-  const info=i.type=='food'?`fills ${i.food} hunger`:i.type=='acc'?'you wear it':'does a thing';
+  $$('[data-t]',page).forEach(b=>b.onclick=()=>list(b.dataset.t,line));$$('[data-i]',page).forEach(c=>c.onclick=()=>item(c.dataset.i));talk(line||(t=='fest'?'Walter here. Cookies only. Stay warm.':R.lines.shop))}
+ function item(id,dir=0){const i=getItem(id);cur=id;tab=tabOf(i);mood();coins();$('.addr',w).textContent='http://www.shopshop.com/buy/'+i.name.toLowerCase().replace(/ /g,'_');
+  const info=i.type=='food'?`fills ${i.food} hunger${i.warm?'<br>warms you up':''}`:i.cozy?'slows freezing':i.type=='acc'?'you wear it':'does a thing';
   page.innerHTML=`<div class="pick"><div class="frame"><img class="box" src="${I('sbox')}"><img class="pic" src="${I(id)}"><img class="tap yl" src="${I('y_left')}"><img class="tap yr" src="${I('y_right')}"></div>
-<div class="meta"><b>${esc(i.name)}</b><br>${i.price} coins<br><small>${info}<br>you has ${S.bag[id]||0}</small></div></div>
+<div class="meta"><b>${esc(i.name)}</b><br>${i.price} ${i.cur=='cookie'?'cookies':'coins'}<br><small>${info}<br>you has ${S.bag[id]||0}</small></div></div>
 <div class="desc">${esc(i.desc||DESC[id]||'No descripshun. It is a thing, probly.')}</div>
 <div class="foot"><div class="choose"><button class="w95 buy">BUY</button><button class="w95 cancel">CANCEL</button></div>${keeper()}</div>`;
   if(dir)anim($('.pic',page),[{translate:`${dir*60}% 0`,opacity:0},{translate:'0 0',opacity:1}],220);
-  const step=d=>{const a=stock(i.type),n=a.findIndex(x=>x.id==id);item(a[(n+d+a.length)%a.length].id,d)};
+  const step=d=>{const a=stock(tabOf(i)),n=a.findIndex(x=>x.id==id);item(a[(n+d+a.length)%a.length].id,d)};
   $('.yl',page).onclick=()=>step(-1);$('.yr',page).onclick=()=>step(1);
-  $('.cancel',page).onclick=()=>list(i.type,'fine. keep you\'re money.');$('.buy',page).onclick=()=>buy(i);
+  $('.cancel',page).onclick=()=>list(tabOf(i),'fine. keep you\'re money.');$('.buy',page).onclick=()=>buy(i);
   talk(`you wants the ${i.name.toLowerCase()}?`)}
- function buy(i){if(S.coins<i.price){const t=pick(rowsOf(R.lines.broke));talk(t);return dialog('Error','&#10006;',`Windows has detected that you is broke. You need ${i.price-S.coins} more coins.`)}
-  S.coins-=i.price;sfx('s_buy',.8,1500);hud();if(i.id=='gift')return go(gift);S.bag[i.id]=(S.bag[i.id]||0)+1;save();item(i.id);talk(pick(rowsOf(R.lines.buy)));flyCoins($('.buy',page),0);const[x,y]=mid($('.pic',page));burst(x,y,['★','✦'],14,90)}
+ function buy(i){const k=i.cur=='cookie'?'cookies':'coins';if(i.id=='x_tree'&&S.tree)return talk('you allready has a tree.');
+  if(S[k]<i.price){const t=pick(rowsOf(R.lines.broke));talk(t);return dialog('Error','&#10006;',`Windows has detected that you is broke. You need ${i.price-S[k]} more ${k}.`)}
+  S[k]-=i.price;sfx('s_buy',.8,1500);hud();if(i.id=='gift')return go(gift);if(i.id=='x_tree'){S.tree=true;save();coins();xProps();return talk('tree delivered. look by you\'re window.')}S.bag[i.id]=(S.bag[i.id]||0)+1;save();item(i.id);talk(pick(rowsOf(R.lines.buy)));flyCoins($('.buy',page),0);const[x,y]=mid($('.pic',page));burst(x,y,['★','✦'],14,90)}
  function dialog(title,icon,text){const d=el(`<div class="dlg"><div class="pop"><div class="tbar"><span>${title}</span><i>X</i></div><p><b>${icon}</b>${text}</p><button class="w95">OK</button></div></div>`);w.append(d);const x=()=>d.remove();$('i',d).onclick=x;$('button',d).onclick=x}
  $('[data-back]',w).onclick=()=>list(tab);$('[data-homepg]',w).onclick=()=>list('food');$('[data-next]',w).onclick=()=>{if(!cur)item(stock(tab)[0].id)};
  list(tab)}

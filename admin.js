@@ -16,11 +16,13 @@ function aPlayers(m){const names=Object.keys(DB.accounts);
  if(typeof watchPlayers=='function')watchPlayers(m);
  $$('[data-p]',m).forEach(b=>b.onclick=()=>aPlayer(m,b.dataset.p))}
 function aPlayer(m,n){const a=DB.accounts[n],s=saveOf(n),pool=allDudes(),again=()=>{save();persist();aPlayer(m,n)};
- m.innerHTML=`<h3>${esc(n)}</h3>${lab('coins',num('coins',s.coins))}
+ m.innerHTML=`<h3>${esc(n)}</h3>${lab('coins',num('coins',s.coins))}${lab('cookies',num('cookies',s.cookies||0))}<button data-santa>send a santa gift</button>
  ${s.dudes.map((d,i)=>`<fieldset data-d="${i}"><legend>moviedude ${i+1}</legend>${lab('who',`<select data-f="n">${pool.map(x=>`<option value="${x}" ${x==d.n?'selected':''}>${esc(dudeName(x))}</option>`).join('')}</select>`)}${lab('food %',`<input type="number" data-f="food" value="${Math.round(d.food)}">`)}${lab('happy %',`<input type="number" data-f="happy" value="${Math.round(d.happy)}">`)}${lab('energy %',`<input type="number" data-f="energy" value="${Math.round(d.energy??100)}">`)}${lab('xp',`<input type="number" data-f="xp" value="${d.xp}">`)}<button data-boom>explode</button> <button data-del>delete</button></fieldset>`).join('')}
  <button data-add>give a moviedude</button> <button data-rev ${s.grave?'':'disabled'}>revive ${s.grave?esc(dudeName(s.grave.n)):''}</button> <button data-poop>spawn poop</button>
  <h3>bag</h3>${allItems().filter(i=>i.id!='gift').map(i=>lab(esc(i.name),`<input type="number" data-bag="${i.id}" min="0" value="${s.bag[i.id]||0}">`)).join('')}
  <h3>account</h3><button data-ban>${a.banned?'unban':'ban'}</button> <button data-reset>reset save</button> <button data-kill>delete account</button>`;
+ $('[data-k=cookies]',m).onchange=e=>{s.cookies=Math.max(0,+e.target.value||0);save();persist()};
+ $('[data-santa]',m).onclick=()=>santaPick(a.uid,n);
  $('[data-k=coins]',m).onchange=e=>{s.coins=Math.max(0,+e.target.value||0);save();persist()};
  $$('fieldset',m).forEach(f=>{const i=+f.dataset.d,d=s.dudes[i];$$('[data-f]',f).forEach(x=>x.onchange=()=>{d[x.dataset.f]=x.dataset.f=='n'?x.value:Math.max(0,+x.value||0);d.ts=Date.now();save();persist()});
   sure($('[data-boom]',f),()=>{if(n==S.user){S.cur=i;$('.adm').remove();die(dudeName(d.n)+' was smited by the admin')}else{d.doom=true;again();toast('he explodes next time they play')}});
@@ -68,7 +70,8 @@ function aItem(m,id,isNew){const it=isNew?{id,name:'',price:10,type:'food',food:
  $('[data-back]',m).onclick=()=>aItems(m)}
 
 function aRules(m){const row=(t,k,i)=>lab(t,`<input type="number" step="any" data-r="${k}" ${i!=null?`data-i="${i}"`:''} value="${i!=null?R[k][i]:R[k]}">`);
- m.innerHTML=`<h3>Evil Levy</h3>${lab('I play as Evil Levy (live)',`<select data-r="live">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.live?'selected':''}>${t}</option>`).join('')}</select>`)}${lab('who can parry and beat the bot',`<select data-r="parry">${['nobody','only me','everyone'].map((t,v)=>`<option value="${v}" ${v==R.parry?'selected':''}>${t}</option>`).join('')}</select>`)}${row('parry time, ms (higher is easier)','parryMs')}${row('think depth (0-3)','levyDepth')}${row('random moves %','levyRandom')}
+ m.innerHTML=`<h3>Christmas</h3>${lab('Christmas event',`<select data-r="xmas">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.xmas?'selected':''}>${t}</option>`).join('')}</select>`)}${row('hours until frozen','coldH')}${['elf','snowman','reindeer','krampus'].map((n,i)=>row(n+' cookie prize','xpay',i)).join('')}
+ <h3>Evil Levy</h3>${lab('I play as Evil Levy (live)',`<select data-r="live">${['off','on'].map((t,v)=>`<option value="${v}" ${v==R.live?'selected':''}>${t}</option>`).join('')}</select>`)}${lab('who can parry and beat the bot',`<select data-r="parry">${['nobody','only me','everyone'].map((t,v)=>`<option value="${v}" ${v==R.parry?'selected':''}>${t}</option>`).join('')}</select>`)}${row('parry time, ms (higher is easier)','parryMs')}${row('think depth (0-3)','levyDepth')}${row('random moves %','levyRandom')}
  <h3>events</h3>${lab('coin multiplier',`<select data-r="mult">${[1,2,3,5,10].map(v=>`<option ${v==R.mult?'selected':''}>${v}</option>`).join('')}</select>`)}
  <h3>coins</h3>${row('head rub','rub')}${row('paid rubs per day','rubCap')}${row('small poop','poopPay',0)}${row('medium poop','poopPay',1)}${row('big poop','poopPay',2)}${row('daily reward','daily')}
  <h3>care</h3>${row('hours until starving','hungerH')}${row('hours until sad','sadH')}${row('hours awake until no energy','awakeH')}${row('minutes of sleep to fill energy','sleepMin')}${row('minutes between poops','poopMin')}${row('most poops at once','poopMax')}${row('taps: small','taps',0)}${row('taps: medium','taps',1)}${row('taps: big','taps',2)}
@@ -77,7 +80,7 @@ function aRules(m){const row=(t,k,i)=>lab(t,`<input type="number" step="any" dat
  <h3>features</h3>${Object.keys(R.on).map(k=>lab(k,`<input type="checkbox" data-on="${k}" ${R.on[k]?'checked':''}>`)).join('')}
  <h3>lines (one per row)</h3>${Object.entries({heya:'guy: hello',adopt:'guy: question',great:'guy: after yes',shop:'Shopshop: welcome',buy:'Shopshop: after buying',broke:'Shopshop: no money',idle:'your dude: random'}).map(([k,t])=>`<p>${t}</p><textarea data-l="${k}" rows="3">${esc(R.lines[k])}</textarea>`).join('')}
  <button data-def>back to normal rules</button>`;
- $$('[data-r]',m).forEach(x=>x.onchange=()=>{let v=Math.max(0,+x.value||0);const k=x.dataset.r;if(k=='depth'||k=='levyDepth')v=Math.min(3,Math.round(v));if(k=='cupMax'||k=='cupStart')v=clamp(Math.round(v),2,8);if(k=='hungerH'||k=='sadH'||k=='poopMin'||k=='awakeH'||k=='sleepMin')v=Math.max(.1,v);
+ $$('[data-r]',m).forEach(x=>x.onchange=()=>{let v=Math.max(0,+x.value||0);const k=x.dataset.r;if(k=='depth'||k=='levyDepth')v=Math.min(3,Math.round(v));if(k=='cupMax'||k=='cupStart')v=clamp(Math.round(v),2,8);if(k=='hungerH'||k=='sadH'||k=='poopMin'||k=='awakeH'||k=='sleepMin'||k=='coldH')v=Math.max(.1,v);
   x.dataset.i!=null?R[k][x.dataset.i]=v:R[k]=v;x.value=v;saveRules()});
  $$('[data-on]',m).forEach(x=>x.onchange=()=>{R.on[x.dataset.on]=+x.checked;saveRules()});
  $$('[data-l]',m).forEach(x=>x.onchange=()=>{R.lines[x.dataset.l]=x.value.trim()||RULES.lines[x.dataset.l];saveRules()});
@@ -96,3 +99,8 @@ function removeDude(id){for(const n in DB.accounts){const s=saveOf(n),had=s.dude
  delete DB.dudes[id];delete R.odds[id];save();saveRules()}
 function aSend(m){m.innerHTML=`<p>pop-up message for everyone</p><textarea rows="4" data-t></textarea><button data-s>send</button>`;
  $('[data-s]',m).onclick=()=>{const t=$('[data-t]',m).value.trim();if(!t)return;broadcast(t);toast('sent')}}
+
+/* pick what is inside the gift, or leave it to luck */
+function santaPick(uid,name){const box=el(`<div class="adm santa"><header><b>gift for ${esc(name)}</b><button data-x>back</button></header><main><div class="grid">${[['',I('x_gift'),'random'],['coins',I('coin'),'coins'],['cookies',I('x_cookie'),'cookies'],...allItems().filter(i=>i.id!='gift').map(i=>[i.id,I(i.id),i.name])].map(([v,img,t])=>`<div data-g="${v}"><img src="${img}">${esc(t)}</div>`).join('')}</div></main></div>`);
+ APP.append(box);$('[data-x]',box).onclick=()=>box.remove();$$('[data-g]',box).forEach(c=>c.onclick=()=>{box.remove();santaSend(uid,{n:Date.now(),what:c.dataset.g});toast('santa is on the way')})}
+let santaSend=(uid,m)=>santaArrive(m);
